@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SaniStock Pro — نسخة تجريبية Android PWA</title>
+  <meta name="theme-color" content="#0f2d52" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SaniStock Pro" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script>try{if(localStorage.getItem('sanistock_demo_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+  <script src="./tailwindcss.min.js"></script>
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div id="app" class="app-shell">
+    <!-- Mobile/Tablet Drawer Backdrop -->
+    <div id="sidebar-backdrop" onclick="closeMobileMenu()" class="sidebar-backdrop hidden no-print"></div>
+
+    <!-- Responsive RTL/LTR Sidebar -->
+    <aside id="app-sidebar" class="app-sidebar no-print">
+      <div class="sidebar-brand">
+        <div id="header-logo-box" class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 overflow-hidden shadow-sm">
+          <img id="header-logo-img" alt="Logo" class="hidden w-full h-full object-contain bg-white" />
+          <span id="header-logo-fallback">S</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h1 id="header-store-name" dir="auto" class="text-sm font-extrabold tracking-tight truncate">SANI MEHDI CHIGUER</h1>
+          <p id="header-subtitle" class="text-[10px] truncate">تسيير المخزن، البيع والشراء</p>
+        </div>
+        <button type="button" onclick="closeMobileMenu()" class="mobile-menu-btn w-7 h-7 rounded-lg items-center justify-center text-slate-300 hover:bg-white/10 cursor-pointer">✕</button>
+      </div>
+
+      <nav id="nav-tabs">
+        <div data-i18n-sec="ops" class="sidebar-section-label">العمليات اليومية</div>
+        <button data-tab="dashboard" data-ico="🏠" onclick="switchTab('dashboard')" class="tab-btn is-active"><span class="nav-ico">🏠</span><span class="nav-lbl">لوحة التحكم</span></button>
+        <button data-tab="sales" data-ico="🧾" onclick="switchTab('sales')" class="tab-btn"><span class="nav-ico">🧾</span><span class="nav-lbl">البيع (Bon)</span></button>
+        <button data-tab="devis" data-ico="📄" onclick="switchTab('devis')" class="tab-btn"><span class="nav-ico">📄</span><span class="nav-lbl">عروض الأثمنة (Devis)</span></button>
+
+        <div data-i18n-sec="inv" class="sidebar-section-label">المخزون والشراء</div>
+        <button data-tab="stock" data-ico="📦" onclick="switchTab('stock')" class="tab-btn"><span class="nav-ico">📦</span><span class="nav-lbl">المخزن والجرد</span></button>
+        <button data-tab="purchases" data-ico="🚚" onclick="switchTab('purchases')" class="tab-btn admin-only"><span class="nav-ico">🚚</span><span class="nav-lbl">الشراء (Achats)</span></button>
+        <button data-tab="partners" data-ico="👥" onclick="switchTab('partners')" class="tab-btn"><span class="nav-ico">👥</span><span class="nav-lbl">الزبناء والموردين</span></button>
+
+        <div data-i18n-sec="fin" class="sidebar-section-label admin-only">المالية والإدارة</div>
+        <button data-tab="expenses" data-ico="💸" onclick="switchTab('expenses')" class="tab-btn admin-only"><span class="nav-ico">💸</span><span class="nav-lbl">المصاريف</span></button>
+        <button data-tab="reports" data-ico="📊" onclick="switchTab('reports')" class="tab-btn admin-only"><span class="nav-ico">📊</span><span class="nav-lbl">التقارير والأرباح</span></button>
+        <button data-tab="settings" data-ico="⚙️" onclick="switchTab('settings')" class="tab-btn admin-only"><span class="nav-ico">⚙️</span><span class="nav-lbl">الإعدادات والأمان</span></button>
+      </nav>
+
+      <div class="sidebar-footer text-[11px]">
+        <button id="sidebar-install-btn" type="button" onclick="installPwaApp(); closeMobileMenu();" class="w-full px-2.5 py-2 rounded-lg border font-bold text-center cursor-pointer">📲 تثبيت على الهاتف (App)</button>
+        <select id="active-store-select" onchange="switchActiveStore(this.value)" title="تغيير المحل / الفرع النشط" class="w-full px-2.5 py-1.5 rounded-lg border font-semibold cursor-pointer"></select>
+        <button id="role-badge-btn" type="button" onclick="openRoleModal(); closeMobileMenu();" class="w-full px-2.5 py-1.5 rounded-lg border font-bold text-start truncate cursor-pointer"></button>
+        <a href="./invoice_templates.html" class="w-full px-2.5 py-1.5 rounded-lg border font-semibold text-center cursor-pointer">🖨 نماذج الفواتير</a>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="app-main">
+      <!-- Compact Sticky Top Bar -->
+      <header class="app-topbar no-print">
+        <div class="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="openMobileMenu()" aria-label="القائمة" class="mobile-menu-btn w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--background)] items-center justify-center text-base font-bold cursor-pointer">☰</button>
+            <div class="min-w-0">
+              <div id="page-title" class="text-sm sm:text-base font-extrabold tracking-tight truncate">لوحة التحكم</div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span id="db-status-pill" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 font-semibold">⏳ جاري التحضير...</span>
+                <span id="network-status-pill" class="px-2 py-0.5 rounded-md bg-emerald-500/12 text-[var(--success)] font-semibold">● متصل</span>
+                <button id="sync-status-pill" type="button" onclick="openSyncPanel()" class="px-2 py-0.5 rounded-md bg-[var(--sidebar)] text-[var(--muted-foreground)] font-semibold cursor-pointer" title="حالة المزامنة السحابية">↻ محلي</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="smart-alert-btn" type="button" onclick="openAlertsModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-[var(--warning)] border border-amber-500/30 text-xs font-bold cursor-pointer"></button>
+            <button id="pwa-install-btn" type="button" onclick="installPwaApp()" class="hidden px-2.5 py-1.5 rounded-xl bg-[var(--accent)] text-white text-xs font-bold cursor-pointer">📲 تثبيت</button>
+            <button id="eod-btn" type="button" onclick="openEodModal()" class="admin-only hidden sm:inline-flex px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--sidebar)] transition cursor-pointer">📊 الصندوق</button>
+            <button type="button" onclick="openNewDevis()" class="hidden md:inline-flex px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--sidebar)] transition cursor-pointer">📄 Devis</button>
+            <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--sidebar)] transition cursor-pointer" title="تبديل الوضع الليلي / العادي">🌙</button>
+            <button type="button" onclick="toggleLang()" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--sidebar)] transition cursor-pointer">FR / AR</button>
+            <button type="button" onclick="openQuickSale()" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-95 transition shadow-sm cursor-pointer">+ <span data-i18n="newSale">بيع جديد</span></button>
+          </div>
+        </div>
+      </header>
+
+      <div class="app-content">
+        <!-- Isolated Demo Mode Strip -->
+        <div id="demo-mode-banner" class="demo-strip rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] no-print">
+          <div class="font-semibold">🧪 <b>نسخة تجريبية مستقلة (Android Demo)</b> — البيانات هنا محفوظة محلياً (IndexedDB) ولا تؤثر على بيانات المحل الحقيقية.</div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="installPwaApp()" class="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-white font-bold cursor-pointer">📲 تثبيت التطبيق</button>
+            <button type="button" onclick="askResetDemo()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer">🔄 إعادة ضبط</button>
+          </div>
+        </div>
+
+        <!-- Backup Reminder Strip (Admin only, shown when no external backup today) -->
+        <div id="backup-reminder-bar" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-medium text-[var(--warning)]">⚠ ما دارتيش نسخة احتياطية خارجية اليوم (النسخ التلقائي الداخلي خدام). ننصحك تحمل ملف Backup.</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="exportBackup()" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">⬇ تحميل نسخة اليوم</button>
+            <button type="button" onclick="document.getElementById('backup-reminder-bar').classList.add('hidden')" class="px-2 py-1 rounded border border-[var(--border)] cursor-pointer">لاحقاً</button>
+          </div>
+        </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel space-y-4">
+      <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold" data-i18n="caisseTitle">توزيع الصندوق والأداء (La Caisse)</h2>
+          <span id="dashboard-today-label" class="text-xs text-[var(--muted-foreground)]"></span>
+        </div>
+        <div id="caisse-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold" data-i18n="lowStockTitle">تنبيهات ذكية (المخزن + الصلاحية)</h2>
+            <div class="flex items-center gap-2"><button type="button" onclick="openRestockModal()" class="text-xs text-[var(--primary)] font-semibold hover:underline cursor-pointer">📋 لائحة النواقص</button><button type="button" onclick="openAlertsModal()" class="text-xs text-[var(--link)] hover:underline cursor-pointer" data-i18n="viewAll">عرض الكل</button></div>
+          </div>
+          <div id="smart-alerts-list" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold" data-i18n="recentSalesTitle">آخر المبيعات (Bons de Sortie)</h2>
+            <button type="button" onclick="switchTab('sales')" class="text-xs text-[var(--link)] hover:underline cursor-pointer" data-i18n="viewAll">عرض الكل</button>
+          </div>
+          <div id="recent-sales-list" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SALES & DEVIS BUILDER -->
+    <section id="tab-sales" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Product Picker -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold" data-i18n="pickProducts">اختيار السلع / كودبار</h2>
+            <span id="pos-stock-count" class="text-xs text-[var(--muted-foreground)]"></span>
+          </div>
+          <div class="flex gap-2">
+            <input id="pos-search" type="text" oninput="renderPosProducts()" onkeydown="handlePosSearchKey(event)" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" placeholder="بحث ذكي: الاسم، الكودبار، المرجع، أو المورد..." />
+            <select id="pos-cat-filter" onchange="renderPosProducts()" class="max-w-[125px] shrink-0 px-2 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs"><option value="">الكل</option></select>
+          </div>
+          <div id="pos-mode-hint" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-[var(--warning)] font-medium">
+            وضع Devis: تقدر تختار أي سلعة حتى لو سالات من المخزن وبأي كمية.
+          </div>
+          <div id="pos-product-list" class="space-y-1.5 max-h-[460px] overflow-y-auto scroll-thin pr-1"></div>
+        </div>
+
+        <!-- Builder -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap gap-2 items-center">
+            <div class="flex-1 min-w-[200px] grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <button id="mode-btn-bon" type="button" onclick="setBuilderMode('bon')" class="py-1.5 px-3 rounded-md text-xs font-bold transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">🧾 بون خروج (Bon de Sortie)</button>
+              <button id="mode-btn-devis" type="button" onclick="setBuilderMode('devis')" class="py-1.5 px-3 rounded-md text-xs font-bold transition cursor-pointer text-[var(--muted-foreground)] hover:bg-[var(--sidebar)]">📄 عرض ثمن (DEVIS)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+              <button id="tier-btn-detail" type="button" onclick="setPriceTier('detail')" class="py-1 px-2.5 rounded font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">تقسيط</button>
+              <button id="tier-btn-gros" type="button" onclick="setPriceTier('gros')" class="py-1 px-2.5 rounded font-bold cursor-pointer text-[var(--muted-foreground)] hover:bg-[var(--sidebar)]">جملة</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+            <div>
+              <h2 id="builder-title" class="text-sm font-bold">إنشاء بون خروج (Bon de Sortie)</h2>
+              <p id="next-bl-label" class="text-xs text-[var(--muted-foreground)]">BL N°1914</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="holdCurrentCart()" class="text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--sidebar)] font-semibold cursor-pointer">⏸ تعليق</button>
+              <button id="held-carts-btn" type="button" onclick="openHeldModal()" class="text-xs px-2 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-[var(--warning)] font-semibold cursor-pointer">📂 المعلّقة (0)</button>
+              <button type="button" onclick="openProductModal()" class="admin-only text-xs text-[var(--link)] hover:underline cursor-pointer">+ سلعة</button>
+              <button type="button" onclick="clearCartConfirm()" class="text-xs text-[var(--error)] hover:underline cursor-pointer">إفراغ</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">الزبون (Client)</label>
+              <input id="sale-client" list="clients-datalist" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="Client / OULFA" />
+              <datalist id="clients-datalist"></datalist>
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">المسؤول (Commercial)</label>
+              <input id="sale-commercial" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="SAID" />
+            </div>
+            <div id="sale-mode-wrap">
+              <label class="block text-[var(--muted-foreground)] mb-1">طريقة الأداء</label>
+              <select id="sale-mode" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                <option value="Espèces">Espèces (نقدا)</option>
+                <option value="Chèque">Chèque (شيك)</option>
+                <option value="Effet">Effet / Traite</option>
+                <option value="Virement">Virement (تحويل)</option>
+                <option value="Crédit">Crédit (كريدي)</option>
+              </select>
+            </div>
+            <div id="sale-status-wrap">
+              <label class="block text-[var(--muted-foreground)] mb-1">حالة الأداء</label>
+              <select id="sale-status" onchange="togglePaidAmount()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                <option value="paid">مدفوع (Payé)</option>
+                <option value="partial">دفع جزئي (Partiel)</option>
+                <option value="unpaid">كريدي (Non payé)</option>
+              </select>
+            </div>
+            <div id="sale-paid-wrap" class="hidden">
+              <label class="block text-[var(--muted-foreground)] mb-1">المبلغ المدفوع (DH)</label>
+              <input id="sale-paid-amount" type="number" step="0.01" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" value="0" />
+            </div>
+            <div id="devis-validity-wrap" class="hidden">
+              <label class="block text-[var(--muted-foreground)] mb-1">صلاحية العرض (أيام)</label>
+              <input id="devis-validity" type="number" min="1" step="1" value="15" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" />
+            </div>
+            <div id="sale-echeance-wrap">
+              <label class="block text-[var(--muted-foreground)] mb-1">تاريخ الاستحقاق</label>
+              <input id="sale-echeance" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">المرجع (Nos Réf.)</label>
+              <input id="sale-ref" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="اختياري" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">التخفيض (Remise DH)</label>
+              <input id="sale-discount" type="number" step="0.01" min="0" value="0" oninput="renderCart()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" />
+            </div>
+            <div class="flex items-end gap-3 pb-1">
+              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="sale-tva" type="checkbox" onchange="renderCart()" class="accent-[var(--primary)] w-4 h-4" />
+                <span class="font-medium">TVA +20%</span>
+              </label>
+              <label id="neg-stock-override-wrap" class="hidden items-center gap-1.5 cursor-pointer select-none text-[var(--error)]">
+                <input id="sale-allow-negative" type="checkbox" class="accent-[var(--error)] w-4 h-4" />
+                <span class="font-semibold">بيع بالسالب</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Cart Table -->
+          <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+            <table class="w-full text-xs text-start">
+              <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+                <tr>
+                  <th class="p-2 text-start">#</th>
+                  <th class="p-2 text-start">السلعة</th>
+                  <th class="p-2 text-center w-20">الوحدة</th>
+                  <th class="p-2 text-center w-28">الكمية</th>
+                  <th class="p-2 text-center w-20">الثمن</th>
+                  <th class="p-2 text-center w-16">تخفيض</th>
+                  <th class="p-2 text-end">المجموع</th>
+                  <th class="p-2 w-8"></th>
+                </tr>
+              </thead>
+              <tbody id="cart-tbody" class="divide-y divide-[var(--border)]"></tbody>
+            </table>
+          </div>
+
+          <!-- Quick Custom Line Item -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-[var(--background)] border border-dashed border-[var(--border)] rounded-lg p-2 text-xs">
+            <input id="custom-item-name" type="text" placeholder="إضافة منتوج حر (غير مسجل)..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--card)]" />
+            <input id="custom-item-qty" type="number" step="any" min="0.01" value="1" placeholder="كمية" class="w-16 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-center tabular-nums" />
+            <input id="custom-item-pa" type="number" step="0.01" min="0" placeholder="شراء DH" title="ثمن الشراء (اختياري لحساب الربح بدقة)" class="admin-only w-20 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-center tabular-nums" />
+            <input id="custom-item-pu" type="number" step="0.01" min="0" placeholder="بيع DH" class="w-20 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-center tabular-nums" onkeydown="if(event.key==='Enter') addCustomCartItem()" />
+            <button type="button" onclick="addCustomCartItem()" class="px-3 py-1.5 rounded bg-[var(--sidebar)] border border-[var(--border)] font-semibold hover:border-[var(--primary)] cursor-pointer whitespace-nowrap">+ إضافة</button>
+          </div>
+
+          <div class="flex flex-wrap items-end justify-between gap-3 pt-2 border-t border-[var(--border)]">
+            <div class="space-y-0.5 text-xs">
+              <div class="text-[var(--muted-foreground)]">HT: <span id="cart-subtotal" class="font-semibold tabular-nums text-[var(--foreground)]">0.00 DH</span></div>
+              <div id="cart-discount-line" class="hidden text-[var(--warning)]">Remise: <span id="cart-discount-val" class="tabular-nums">0.00 DH</span></div>
+              <div id="cart-tva-line" class="hidden text-[var(--muted-foreground)]">TVA (20%): <span id="cart-tva-val" class="tabular-nums">0.00 DH</span></div>
+              <div class="pt-1">
+                <span class="text-xs text-[var(--muted-foreground)]">الصافي للأداء (NET A PAYER):</span>
+                <div id="cart-total" dir="ltr" class="text-xl font-bold tabular-nums text-[var(--primary)] inline-block">0.00 DH</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-save-devis" type="button" onclick="saveAsDevis()" class="px-3 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--sidebar)] transition cursor-pointer">📄 حفظ كـ Devis</button>
+              <button id="btn-save-sale" type="button" onclick="finalizeSale()" class="px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">✓ حفظ وطباعة البون (F9)</button>
+            </div>
+          </div>
+          <div class="text-[11px] text-[var(--muted-foreground)] flex flex-wrap gap-x-4 gap-y-1"><span>⌨ اختصارات: <kbd class="px-1 border border-[var(--border)] rounded font-mono">F2</kbd> بحث/كودبار</span><span><kbd class="px-1 border border-[var(--border)] rounded font-mono">Enter</kbd> إضافة</span><span><kbd class="px-1 border border-[var(--border)] rounded font-mono">F9</kbd> إتمام البيع</span><span><kbd class="px-1 border border-[var(--border)] rounded font-mono">Esc</kbd> إغلاق نافذة</span></div>
+          <div class="hidden">
+          </div>
+        </div>
+      </div>
+
+      <!-- Sales History (Archive + Avoirs) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">سجل المبيعات (Bons de Sortie — أرشيف محمي)</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)]">الفواتير الأصلية لا تُمسح عند الإرجاع — يتم تسجيل Avoir مستقل وإرجاع السلعة للمخزن.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="sales-search" type="text" oninput="renderSalesHistory()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs" placeholder="بحث برقم البون أو الزبون..." />
+            <select id="sales-status-filter" onchange="renderSalesHistory()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+              <option value="">كل الحالات</option>
+              <option value="paid">مدفوع (Payé)</option>
+              <option value="partial">جزئي (Partiel)</option>
+              <option value="unpaid">كريدي (Crédit)</option>
+            </select>
+            <select id="sales-store-filter" onchange="renderSalesHistory()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+              <option value="ALL">كل المحلات</option>
+            </select>
+            <button type="button" onclick="openAvoirsModal()" class="px-2.5 py-1.5 rounded-lg border border-amber-500/40 text-[var(--warning)] text-xs font-semibold hover:bg-amber-500/10 cursor-pointer">↩ سجل الإرجاع (Avoirs)</button>
+            <button type="button" onclick="exportSalesCSV()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--sidebar)] cursor-pointer">⬇ Excel CSV</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+              <tr>
+                <th class="p-2 text-start">BL N°</th>
+                <th class="p-2 text-start">التاريخ</th>
+                <th class="p-2 text-start">الزبون</th>
+                <th class="p-2 text-start">الأداء</th>
+                <th class="p-2 text-end">الصافي</th>
+                <th class="p-2 text-center">الحالة / الباقي</th>
+                <th class="p-2 text-center">إرجاع</th>
+                <th class="p-2 text-end">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="sales-history-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DEVIS -->
+    <section id="tab-devis" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">عروض الأثمنة (Devis)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">تقدر تختار حتى السلع المسالية، تعدّل العرض، وتطبعو وتحوّلو لبون بضغطة واحدة.</p>
+          </div>
+          <button type="button" onclick="openNewDevis()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">+ إنشاء Devis جديد</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+              <tr>
+                <th class="p-2 text-start">N°</th>
+                <th class="p-2 text-start">التاريخ</th>
+                <th class="p-2 text-start">الزبون</th>
+                <th class="p-2 text-center">السلع</th>
+                <th class="p-2 text-end">المجموع</th>
+                <th class="p-2 text-center">الحالة</th>
+                <th class="p-2 text-end">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="devis-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: STOCK & INVENTAIRE -->
+    <section id="tab-stock" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="font-bold text-[var(--primary)]">🏭 المخزن النشط:</span>
+          <select id="stock-warehouse-filter" onchange="switchActiveWarehouseUI(this.value)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold cursor-pointer"></select>
+          <span id="stock-wh-meta" class="text-[11px] text-[var(--muted-foreground)]"></span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="openTransferModal()" class="admin-only px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white font-bold cursor-pointer hover:opacity-95">🔄 تحويل مخزون</button>
+          <button type="button" onclick="openTransfersHistoryModal()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">📜 سجل التحويلات</button>
+          <button type="button" onclick="openWarehousesModal()" class="admin-only px-2.5 py-1.5 rounded-lg border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">⚙ إدارة المخازن</button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">إدارة المخزن والجرد (Stock & Inventaire)</h2>
+            <p id="stock-summary-line" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openRestockModal()" class="px-3 py-2 rounded-lg border border-amber-500/40 text-[var(--warning)] text-xs font-semibold hover:bg-amber-500/10 cursor-pointer">📋 لائحة النواقص</button>
+            <button type="button" onclick="openLabelsModal()" class="px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--sidebar)] cursor-pointer">🏷 ملصقات الباركود</button>
+            <button type="button" onclick="openMovementsModal('stock')" class="px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--sidebar)] cursor-pointer">⇄ السجل (Log)</button>
+            <button type="button" onclick="exportStockCSV()" class="px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--sidebar)] cursor-pointer">⬇ Excel CSV</button>
+            <button type="button" onclick="downloadProductsTemplate()" class="admin-only px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--sidebar)] cursor-pointer">⬇ نموذج CSV</button>
+            <label class="admin-only px-3 py-2 rounded-lg border border-emerald-500/40 text-[var(--success)] text-xs font-semibold hover:bg-emerald-500/10 cursor-pointer">⬆ استيراد Excel/CSV<input type="file" id="bulk-products-file" accept=".csv,.xlsx" onchange="handleBulkFileInput(event,'products')" class="hidden" /></label>
+            <button type="button" onclick="openProductModal()" class="admin-only px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">+ إضافة سلعة</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input id="stock-search" type="text" oninput="renderStockTable()" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs" placeholder="بحث ذكي: الاسم، الكودبار، المرجع، الرف، أو المورد..." />
+          <select id="stock-cat-filter" onchange="renderStockTable()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs"><option value="">كل الأصناف</option></select>
+          <select id="stock-alert-filter" onchange="renderStockTable()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+            <option value="">كل المخزن</option>
+            <option value="low">قريب ينفد</option>
+            <option value="out">نفد (0)</option>
+            <option value="expiry">منتهي / قريب يفوت</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+              <tr>
+                <th class="p-2 text-start">المرجع / كودبار</th>
+                <th class="p-2 text-start">السلعة والوحدة</th>
+                <th class="p-2 text-start">الصنف / الموقع</th>
+                <th class="p-2 text-end admin-only">شراء (P.A)</th>
+                <th class="p-2 text-end">بيع (P.U)</th>
+                <th class="p-2 text-center">الكمية</th>
+                <th class="p-2 text-center">الصلاحية</th>
+                <th class="p-2 text-end">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="stock-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PURCHASES (Admin) -->
+    <section id="tab-purchases" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">تسجيل شراء / دخول سلعة (Bon d'Entrée)</h2>
+          <button type="button" onclick="openProductModal()" class="text-xs text-[var(--link)] hover:underline cursor-pointer">+ إنشاء سلعة جديدة</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">المورد (Fournisseur)</label>
+            <input id="pur-supplier" list="suppliers-datalist" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="اسم المورد" />
+            <datalist id="suppliers-datalist"></datalist>
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">رقم الفاتورة / BL</label>
+            <input id="pur-ref" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="FAC-001" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">طريقة الأداء</label>
+            <select id="pur-mode" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+              <option value="Espèces">Espèces</option><option value="Chèque">Chèque</option>
+              <option value="Effet">Effet</option><option value="Virement">Virement</option><option value="Crédit">Crédit</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">حالة الأداء</label>
+            <select id="pur-status" onchange="document.getElementById('pur-paid-wrap').classList.toggle('hidden', this.value !== 'partial')" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+              <option value="paid">خالص (Payé)</option>
+              <option value="partial">دفعة جزئية (Avance)</option>
+              <option value="unpaid">كريدي (Non payé)</option>
+            </select>
+            <input id="pur-paid-wrap" type="number" step="0.01" min="0" placeholder="المدفوع DH" class="hidden w-full mt-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">إضافة سلعة (اسم / كودبار)</label>
+            <input id="pur-product-search" type="text" oninput="renderPurchaseSelect()" onkeydown="handlePurSearchKey(event)" class="w-full mb-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[11px]" placeholder="بحث سريع (Enter للإضافة)..." />
+            <select id="pur-product-select" onchange="addPurchaseItem(this.value); this.value='';" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"></select>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+          <table class="w-full text-xs">
+            <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+              <tr>
+                <th class="p-2 text-start">السلعة</th>
+                <th class="p-2 text-center w-24">الوحدة</th>
+                <th class="p-2 text-center w-20">الكمية</th>
+                <th class="p-2 text-center w-28">ثمن الشراء</th>
+                <th class="p-2 text-end">المجموع</th>
+                <th class="p-2 w-8"></th>
+              </tr>
+            </thead>
+            <tbody id="pur-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div class="text-sm font-bold tabular-nums">مجموع الشراء: <span id="pur-total" class="text-[var(--primary)]">0.00 DH</span></div>
+          <button type="button" onclick="finalizePurchase()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">✓ تأكيد وإضافة للمخزن</button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">سجل المشتريات</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="pur-store-filter" onchange="renderPurchaseHistory()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+              <option value="ALL">كل المحلات</option>
+            </select>
+            <button type="button" onclick="exportPurchasesCSV()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium cursor-pointer">⬇ Excel CSV</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+              <tr>
+                <th class="p-2 text-start">التاريخ</th><th class="p-2 text-start">المرجع</th>
+                <th class="p-2 text-start">المورد</th><th class="p-2 text-start">الأداء</th>
+                <th class="p-2 text-end">المجموع</th><th class="p-2 text-center">الحالة / الباقي</th>
+                <th class="p-2 text-end">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="pur-history-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: EXPENSES (Admin) -->
+    <section id="tab-expenses" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">مصاريف المحل (Charges / Dépenses)</h2>
+            <p id="expenses-summary" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+          <button type="button" onclick="openExpenseModal()" class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">+ تسجيل مصروف</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+              <tr><th class="p-2 text-start">التاريخ</th><th class="p-2 text-start">النوع</th><th class="p-2 text-start">البيان</th><th class="p-2 text-end">المبلغ</th><th class="p-2 text-end">إجراءات</th></tr>
+            </thead>
+            <tbody id="expenses-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: CLIENTS & SUPPLIERS -->
+    <section id="tab-partners" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">الزبناء والكريدي (Clients)</h2>
+            <div class="flex items-center gap-2"><span id="clients-total-credit" class="text-xs font-bold text-[var(--warning)] tabular-nums"></span><button type="button" onclick="exportCustomerDebtsCSV()" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] font-medium hover:bg-[var(--sidebar)] cursor-pointer">⬇ CSV</button></div>
+          </div>
+          <input id="client-filter" type="text" oninput="renderPartners()" placeholder="بحث عن زبون..." class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs" />
+          <div id="clients-list" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">الموردين والديون (Fournisseurs)</h2>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="suppliers-total-credit" class="text-xs font-bold text-[var(--warning)] tabular-nums"></span>
+              <button type="button" onclick="downloadSuppliersTemplate()" class="admin-only px-2 py-1 rounded border border-[var(--border)] text-[11px] font-medium hover:bg-[var(--sidebar)] cursor-pointer">⬇ نموذج الموردين</button>
+              <label class="admin-only px-2 py-1 rounded border border-emerald-500/40 text-[var(--success)] text-[11px] font-semibold hover:bg-emerald-500/10 cursor-pointer">⬆ استيراد موردين<input type="file" id="bulk-suppliers-file" accept=".csv,.xlsx" onchange="handleBulkFileInput(event,'suppliers')" class="hidden" /></label>
+              <button type="button" onclick="openSupplierModal()" class="admin-only px-2 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-[11px] font-semibold cursor-pointer">+ مورد</button>
+            </div>
+          </div>
+          <input id="supplier-filter" type="text" oninput="renderPartners()" placeholder="بحث عن مورد..." class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs" />
+          <div id="suppliers-list" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: REPORTS (Admin) -->
+    <section id="tab-reports" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="setReportPreset('all')" class="rep-preset-btn px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]" data-preset="all">الكل</button>
+          <button type="button" onclick="setReportPreset('today')" class="rep-preset-btn px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold cursor-pointer hover:bg-[var(--sidebar)]" data-preset="today">اليوم</button>
+          <button type="button" onclick="setReportPreset('week')" class="rep-preset-btn px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold cursor-pointer hover:bg-[var(--sidebar)]" data-preset="week">هاد السيمانة</button>
+          <button type="button" onclick="setReportPreset('month')" class="rep-preset-btn px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold cursor-pointer hover:bg-[var(--sidebar)]" data-preset="month">هاد الشهر</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-[var(--muted-foreground)]">من</label>
+          <input id="rep-date-from" type="date" dir="ltr" onchange="setReportPreset('custom')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]" />
+          <label class="text-[var(--muted-foreground)]">إلى</label>
+          <input id="rep-date-to" type="date" dir="ltr" onchange="setReportPreset('custom')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]" />
+          <select id="rep-store-filter" onchange="renderReports()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">
+            <option value="ALL">كل المحلات</option>
+          </select>
+        </div>
+      </div>
+      <div id="reports-kpi-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      <p class="text-[11px] text-[var(--muted-foreground)]">✓ كل فاتورة بيع كتحتفظ بثمن الشراء (P.A) ديال وقت البيع، يعني تغيير ثمن الشراء اليوم ما كيبدّلش أرباح المبيعات القديمة.</p>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-bold">ملخص المبيعات مقابل المشتريات والربح الصافي</h2>
+        <div class="w-full overflow-x-auto"><canvas id="reports-chart" height="210" class="w-full"></canvas></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold">أكثر السلع مبيعا (Top Articles)</h2>
+          <div id="top-products-list" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold">قيمة المخزن حسب الصنف</h2>
+          <div id="cat-breakdown-list" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">السلع الراكدة / البطيئة (Slow & Dead Stock)</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">منتوجات متوفرة وما تباعتش أكثر من 30 يوم</span>
+        </div>
+        <div id="dead-stock-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 9: SETTINGS, ROLES & AUTO BACKUP (Admin) -->
+    <section id="tab-settings" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Store & Rules -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <h2 class="text-sm font-bold">إعدادات المحل وقواعد البيع</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div><label class="block text-[var(--muted-foreground)] mb-1">اسم المحل</label><input id="set-name" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">المدينة</label><input id="set-city" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+            <div class="sm:col-span-2"><label class="block text-[var(--muted-foreground)] mb-1">العنوان الكامل للمحل (كيبان في الفواتير و Devis)</label><input id="set-address" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="مثال: زنقة 12، حي الألفة، الدار البيضاء" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">الهاتف</label><input id="set-phone" type="text" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-end" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">المسؤول الافتراضي</label><input id="set-commercial" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">ICE / RC</label><input id="set-ice" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">أيام قبول الإرجاع</label><input id="set-return-days" type="number" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+            <div class="sm:col-span-2 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-12 h-12 rounded border border-[var(--border)] bg-white flex items-center justify-center overflow-hidden shrink-0">
+                  <img id="set-logo-preview" alt="Logo preview" class="hidden w-full h-full object-contain" />
+                  <span id="set-logo-empty" class="text-[10px] text-slate-400">بلا لوغو</span>
+                </div>
+                <div>
+                  <div class="font-semibold">شعار المحل (Logo)</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">كيضغط تلقائياً وكيخدم Offline في الفواتير و Devis</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label class="px-2.5 py-1 rounded border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">📷 اختيار صورة<input type="file" accept="image/png,image/jpeg,image/webp" onchange="handleLogoUpload(event)" class="hidden" /></label>
+                <button type="button" id="set-logo-remove-btn" onclick="removeStoreLogo()" class="hidden px-2 py-1 rounded border border-red-500/40 text-[var(--error)] cursor-pointer">حذف</button>
+              </div>
+            </div>
+            <div class="sm:col-span-2"><label class="block text-[var(--muted-foreground)] mb-1">ملاحظة أسفل البون</label><input id="set-footer" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+            <div class="sm:col-span-2 pt-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="set-allow-negative" type="checkbox" class="accent-[var(--error)] w-4 h-4" />
+                <span class="font-semibold">السماح بخيار البيع بالسالب (حالة استثنائية فقط)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="border-t border-[var(--border)] pt-3 space-y-2">
+            <h3 class="font-bold">الصلاحيات وأكواد الدخول (Admin / Vendeur)</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block text-[var(--muted-foreground)] mb-1">PIN الأدمين (افتراضي: 1234)</label><input id="set-admin-pin" type="text" maxlength="8" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono" /></div>
+              <div><label class="block text-[var(--muted-foreground)] mb-1">PIN البائع (افتراضي: 0000)</label><input id="set-vendeur-pin" type="text" maxlength="8" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono" /></div>
+            </div>
+          </div>
+          <button type="button" onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">حفظ الإعدادات</button>
+        </div>
+
+        <!-- Auto Backup & External Export -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <h2 class="text-sm font-bold">النسخ الاحتياطي التلقائي (Auto Backup)</h2>
+          <p class="text-[var(--muted-foreground)]">البيانات كتتحفظ تلقائياً في ملف حقيقي وسط البيسي (<code>data\sanistock_db.json</code>) مع نسخ يومية أوتوماتيكية في مجلد <code>backups\</code> (آخر 30 يوم). تقدر تنسخ مجلد <code>backups</code> لـ USB أو Google Drive وقت ما بغيتي.</p>
+          <p id="last-backup-info" class="font-semibold"></p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportBackup()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">⬇ تحميل نسخة احتياطية (JSON)</button>
+            <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium hover:bg-[var(--sidebar)] cursor-pointer">
+              ⬆ استيراد نسخة (JSON)<input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="createDiskBackupNow()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium hover:bg-[var(--sidebar)] cursor-pointer">💾 نسخة فورية على القرص</button>
+            <button type="button" onclick="openBackupsFolder()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium hover:bg-[var(--sidebar)] cursor-pointer">📂 فتح مجلد النسخ</button>
+            <button type="button" onclick="askResetDemo()" class="px-3 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] font-medium cursor-pointer">إعادة البيانات التجريبية</button>
+          </div>
+          <div class="border-t border-[var(--border)] pt-3 space-y-1.5">
+            <h3 class="font-bold">النسخ اليومية التلقائية المحفوظة:</h3>
+            <div id="auto-backups-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 2: Multi-Tenant (Business, Stores, Team) & Supabase Connection -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">🏢 تسيير المحلات والفريق (Multi-Tenant)</h2>
+              <p class="text-[11px] text-[var(--muted-foreground)]">مقاولة: <b id="tenant-biz-name">—</b> • متعدد الفروع والأدوار</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-[var(--link)] text-[10px] font-bold">Phase 2</span>
+          </div>
+          <div class="space-y-2 text-xs">
+            <div class="font-bold">المحلات / الفروع (Stores)</div>
+            <div id="tenant-stores-list" class="space-y-1.5"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1">
+              <input id="new-store-name" type="text" placeholder="اسم الفرع الجديد" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+              <input id="new-store-code" type="text" dir="ltr" placeholder="BR2" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono uppercase" />
+              <button type="button" onclick="addTenantStore()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">+ إضافة محل</button>
+            </div>
+          </div>
+          <div class="border-t border-[var(--border)] pt-3 space-y-2 text-xs">
+            <div class="font-bold">أعضاء الفريق والصلاحيات (Memberships)</div>
+            <div id="tenant-members-list" class="space-y-1.5"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1">
+              <input id="new-member-name" type="text" placeholder="اسم العضو" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+              <select id="new-member-role" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                <option value="cashier">بائع (Cashier)</option>
+                <option value="storekeeper">مسؤول مخزن (Storekeeper)</option>
+                <option value="manager">مسؤول (Manager)</option>
+                <option value="admin">مدير (Admin)</option>
+                <option value="owner">مالك (Owner)</option>
+              </select>
+              <button type="button" onclick="addTenantMember()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-bold hover:bg-[var(--sidebar)] cursor-pointer">+ إضافة عضو</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">☁ ربط Supabase (اختياري للسحابة)</h2>
+            <span id="supabase-status-badge" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">الوضع المحلي</span>
+          </div>
+          <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+            البرنامج كيخدم حالياً محلياً بلا إنترنت. ملي توجد مشروع Supabase ديالك (حسب <span class="font-mono" dir="ltr">supabase/README.md</span>)، دخل الرابط ومفتاح <b>anon العام فقط</b>.
+          </p>
+          <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[var(--warning)] text-[11px]">
+            ⚠ تنبيه أمني: ممنوع نهائياً إدخال مفتاح <span class="font-mono" dir="ltr">service_role</span> في الواجهة الأمامية.
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">Supabase Project URL</label>
+              <input id="sb-url" type="url" dir="ltr" placeholder="https://xxxxxxxx.supabase.co" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">Public anon key</label>
+              <input id="sb-anon-key" type="password" dir="ltr" placeholder="eyJhbGci..." class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="saveSupabaseSettings()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">حفظ الربط</button>
+              <button type="button" onclick="clearSupabaseSettings()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">مسح الربط</button>
+            </div>
+          </div>
+          <div class="border-t border-[var(--border)] pt-3 space-y-2">
+            <div class="font-bold">تسجيل الدخول السحابي (Supabase Auth)</div>
+            <div id="sb-auth-status" class="text-[11px] text-[var(--muted-foreground)]">غير مسجل الدخول.</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <input id="sb-email" type="email" dir="ltr" placeholder="email@store.ma" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+              <input id="sb-password" type="password" dir="ltr" placeholder="كلمة المرور" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="supabaseSignInUI()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-bold hover:bg-[var(--sidebar)] cursor-pointer">دخول</button>
+              <button type="button" onclick="supabaseSignUpUI()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">إنشاء حساب</button>
+              <button type="button" onclick="supabaseSignOutUI()" class="px-3 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] font-semibold cursor-pointer">خروج</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 4: PWA & Offline IndexedDB Status -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold">📲 تطبيق أوفلاين (PWA) و IndexedDB</h2>
+            <span id="pwa-status-badge" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">جاري الفحص...</span>
+          </div>
+          <div id="idb-status-line" class="text-[11px] text-[var(--muted-foreground)]">IndexedDB: جاري الفحص...</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="installPwaApp()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">📲 تثبيت التطبيق</button>
+          <button type="button" onclick="renderPwaStatusUI()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">↻ تحديث الحالة</button>
+        </div>
+      </div>
+
+      <!-- Phase 5: Offline Sync Queue & Conflict Resolution -->
+      <div id="sync-queue-panel" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">🔄 طابور المزامنة وحل التعارضات (Sync Queue)</h2>
+            <p id="sync-summary-line" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">معلّق: 0 • تعارض: 0 • متزامن: 0</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="runManualSync()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">↻ مزامنة الآن</button>
+            <button type="button" onclick="renderSyncUI()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">تحديث</button>
+          </div>
+        </div>
+        <div id="sync-queue-list" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Phase 6: Commercial SaaS Platform (Plans, Usage Limits, Account Management) -->
+      <div id="saas-panel" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold">💎 الباقة والاشتراك وإدارة المنصة (SaaS)</h2>
+              <span id="saas-plan-badge" class="px-2 py-0.5 rounded-full bg-blue-500/15 text-[var(--link)] text-[10px] font-bold">Pro</span>
+              <span id="saas-status-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-[var(--success)] text-[10px] font-bold">نشط</span>
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">مراقبة حدود الاستخدام وتسيير باقة الاشتراك وحسابات المقاولات (بلا مسح أي بيانات عند تغيير الباقة).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="saas-cycle-select" onchange="toggleSaasBillingCycle(this.value)" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">
+              <option value="monthly">شهري (Monthly)</option>
+              <option value="yearly">سنوي (-17%)</option>
+            </select>
+            <select id="saas-account-status" onchange="setSaasAccountStatus(this.value)" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">
+              <option value="active">نشط (Active)</option>
+              <option value="trialing">تجريبي (Trialing)</option>
+              <option value="past_due">تأخر أداء (Past Due)</option>
+              <option value="suspended">موقوف (Suspended)</option>
+            </select>
+          </div>
+        </div>
+        <div id="saas-usage-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        <div id="saas-plans-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        <div class="border-t border-[var(--border)] pt-3 grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <div class="font-bold">سجل أحداث الاشتراك (Subscription Events)</div>
+            <div id="saas-events-list" class="space-y-1 max-h-36 overflow-y-auto scroll-thin"></div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold">لوحة مسؤول المنصة (حسابات المقاولات)</span>
+              <button type="button" onclick="loadPlatformBusinessesUI()" class="px-2 py-1 rounded border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">↻ تحديث</button>
+            </div>
+            <div id="saas-admin-businesses" class="space-y-1 max-h-36 overflow-y-auto scroll-thin"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+      </div><!-- /app-content -->
+    </div><!-- /app-main -->
+
+    <!-- Mobile / Tablet Bottom Navigation Bar -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav no-print" aria-label="التنقل السريع">
+      <button type="button" data-bnav="dashboard" onclick="switchTab('dashboard')" class="bnav-btn is-active"><span class="bnav-ico">🏠</span><span class="bnav-lbl">الرئيسية</span></button>
+      <button type="button" data-bnav="stock" onclick="switchTab('stock')" class="bnav-btn"><span class="bnav-ico">📦</span><span class="bnav-lbl">المخزن</span></button>
+      <button type="button" data-bnav="sales" onclick="switchTab('sales')" class="bnav-btn bnav-primary"><span class="bnav-ico">🧾</span><span class="bnav-lbl">البيع</span></button>
+      <button type="button" data-bnav="partners" onclick="switchTab('partners')" class="bnav-btn"><span class="bnav-ico">👥</span><span class="bnav-lbl">الديون</span></button>
+      <button type="button" data-bnav="more" onclick="openMobileMenu()" class="bnav-btn"><span class="bnav-ico">☰</span><span class="bnav-lbl">المزيد</span></button>
+    </nav>
+  </div><!-- /app -->
+
+  <!-- PRODUCT MODAL -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-4 space-y-3 my-auto">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 id="pm-title" class="text-sm font-bold">إضافة سلعة</h3>
+        <button type="button" onclick="closeProductModal()" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="pm-id" />
+      <input type="hidden" id="pm-image-data" />
+      <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs space-y-2">
+        <div class="flex items-center gap-3">
+          <div id="pm-image-preview" class="w-16 h-16 rounded-xl border border-[var(--border)] bg-[var(--card)] flex items-center justify-center overflow-hidden shrink-0 text-2xl text-[var(--muted-foreground)]">📦</div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="font-bold">صورة السلعة (اختيارية)</div>
+            <div class="text-[10px] text-[var(--muted-foreground)]">تُضغط أوتوماتيكياً لتبقى خفيفة وأوفلاين (JPG / PNG / WebP).</div>
+            <div class="relative flex flex-wrap gap-1.5">
+              <div class="relative inline-flex items-center px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold overflow-hidden cursor-pointer hover:opacity-95">
+                <span>📷 اختيار صورة</span>
+                <input id="pm-image-file" type="file" accept="image/*" onclick="watchPickerBlocked()" onchange="handleProductImageUpload(event)" aria-label="اختيار صورة" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;z-index:2;" />
+              </div>
+              <div class="relative inline-flex items-center px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold overflow-hidden cursor-pointer hover:bg-[var(--sidebar)]">
+                <span>📸 كاميرا</span>
+                <input id="pm-image-camera" type="file" accept="image/*" capture="environment" onclick="watchPickerBlocked()" onchange="handleProductImageUpload(event)" aria-label="تصوير بالكاميرا" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;z-index:2;" />
+              </div>
+              <button type="button" onclick="toggleProductImageUrlBox()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer hover:bg-[var(--sidebar)]">🔗 رابط</button>
+              <button id="pm-image-remove-btn" type="button" onclick="removeProductImage()" class="hidden px-2 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] font-semibold cursor-pointer">✕ إزالة</button>
+            </div>
+          </div>
+        </div>
+        <div id="pm-image-url-wrap" class="hidden flex gap-1.5 pt-1 border-t border-[var(--border)]">
+          <input id="pm-image-url-input" type="text" dir="ltr" placeholder="https://example.com/photo.jpg" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px]" />
+          <button type="button" onclick="applyProductImageUrl()" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shrink-0 cursor-pointer">تطبيق</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div class="col-span-2"><label class="block text-[var(--muted-foreground)] mb-1">اسم السلعة (Désignation)</label><input id="pm-name" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">المرجع (Réf)</label><input id="pm-ref" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الكودبار (Barcode)</label><input id="pm-barcode" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono" placeholder="6111234567890" /></div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">الصنف</label>
+          <select id="pm-cat" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <option value="PVC">PVC</option><option value="Cuivre & Galva">Cuivre & Galva</option>
+            <option value="Robinetterie">Robinetterie & Mitigeurs</option><option value="Fixation & Accessoires">Fixation & Accessoires</option>
+            <option value="Flexibles & Chauffe-eau">Flexibles & Chauffe-eau</option><option value="Sanitaire Céramique">Sanitaire Céramique</option>
+            <option value="Colle & Produits">Colle & Produits</option>
+          </select>
+        </div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">تاريخ الصلاحية (اختياري)</label><input id="pm-expiry" type="date" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الموقع / الرف (اختياري)</label><input id="pm-location" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="رف 1 — جهة PVC" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">المورد الافتراضي (للائحة النواقص)</label><input id="pm-supplier" list="suppliers-datalist" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="STE CALIDA..." /></div>
+        <div class="col-span-2"><label class="block text-[var(--muted-foreground)] mb-1">ثمن الجملة — Wholesale (اختياري DH)</label><input id="pm-wholesale" type="number" step="0.01" min="0" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" placeholder="اتركه 0 إلى ما كاينش ثمن جملة خاص" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الوحدة الأساسية (pcs/kg/m/L)</label><input id="pm-base-unit" type="text" value="pcs" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="pcs / kg / m / L" /></div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div><label class="block text-[var(--muted-foreground)] mb-1">وحدة كبرى</label><input id="pm-pack-unit" type="text" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="كارطونة" /></div>
+          <div><label class="block text-[var(--muted-foreground)] mb-1">شحال فيها</label><input id="pm-pack-size" type="number" step="any" min="1" value="1" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+        </div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">ثمن الشراء (P.A - DH)</label><input id="pm-pa" type="number" step="0.01" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">ثمن البيع (P.U - DH)</label><input id="pm-pu" type="number" step="0.01" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الكمية (بالوحدة الأساسية)</label><input id="pm-stock" type="number" step="any" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الحد الأدنى للتنبيه</label><input id="pm-min" type="number" step="any" min="0" value="10" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeProductModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إلغاء</button>
+        <button type="button" onclick="saveProduct()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTAIRE MODAL -->
+  <div id="inventaire-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">جرد المخزن (Inventaire)</h3>
+        <button type="button" onclick="document.getElementById('inventaire-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="inv-product-id" />
+      <div id="inv-product-info" class="text-xs p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></div>
+      <div class="space-y-2.5 text-xs">
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الكمية الحقيقية في المحل (تقبل الفاصلة)</label><input id="inv-new-qty" type="number" step="any" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums font-bold" /></div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">سبب التعديل</label>
+          <select id="inv-reason" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <option value="جرد دوري">جرد دوري</option><option value="خطأ في الحساب">خطأ في الحساب</option>
+            <option value="تلف / كسر">تلف / كسر</option><option value="ضياع">ضياع</option><option value="زيادة في المخزن">زيادة في المخزن</option>
+          </select>
+        </div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">ملاحظة إضافية</label><input id="inv-note" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="تفاصيل التعديل..." /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('inventaire-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إلغاء</button>
+        <button type="button" onclick="confirmInventaire()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">✓ تأكيد الجرد وحفظ السجل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROLE SWITCH MODAL -->
+  <div id="role-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">تبديل الحساب والصلاحيات</h3>
+        <button type="button" onclick="document.getElementById('role-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">الحساب</label>
+          <select id="role-select" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <option value="admin">مدير (Admin — كامل الصلاحيات)</option>
+            <option value="vendeur">بائع (Vendeur — بيع فقط)</option>
+          </select>
+        </div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الاسم (يظهر في سجل الجرد والتعديلات)</label><input id="role-user-name" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="مثال: المهدي / سعيد" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الرمز السري (PIN)</label><input id="role-pin" type="password" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono" placeholder="Admin: 1234 / Vendeur: 0000" onkeydown="if(event.key==='Enter') applyRoleSwitch()" /></div>
+        <p id="role-error" class="hidden text-[var(--error)] font-semibold"></p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('role-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إلغاء</button>
+        <button type="button" onclick="applyRoleSwitch()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">دخول</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMART ALERTS MODAL -->
+  <div id="alerts-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">التنبيهات الذكية (المخزن + الصلاحية)</h3>
+        <button type="button" onclick="document.getElementById('alerts-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div id="alerts-modal-body" class="space-y-2 text-xs max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- AVOIRS LIST MODAL -->
+  <div id="avoirs-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">سجل الإرجاع / الفواتير الملغاة (Avoirs)</h3>
+        <button type="button" onclick="document.getElementById('avoirs-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="overflow-y-auto max-h-96">
+        <table class="w-full text-xs">
+          <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+            <tr><th class="p-2 text-start">Avoir N°</th><th class="p-2 text-start">البون الأصلي</th><th class="p-2 text-start">التاريخ</th><th class="p-2 text-start">السبب / المستخدم</th><th class="p-2 text-end">المبلغ</th><th class="p-2 text-end">طباعة</th></tr>
+          </thead>
+          <tbody id="avoirs-tbody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RETURN / AVOIR MODAL -->
+  <div id="return-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">إنشاء Avoir / إرجاع سلعة (الأصل يبقى محفوظاً)</h3>
+        <button type="button" onclick="closeReturnModal()" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="ret-sale-id" />
+      <p id="ret-sale-warning" class="text-xs"></p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div><label class="block text-[var(--muted-foreground)] mb-1">سبب الإرجاع</label><input id="ret-reason" type="text" value="إرجاع من طرف الزبون" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">رد المبلغ للزبون (الصندوق)</label>
+          <select id="ret-refund-mode" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <option value="Espèces">نعم — رد كاش (Espèces)</option>
+            <option value="Chèque">نعم — شيك (Chèque)</option>
+            <option value="Virement">نعم — تحويل (Virement)</option>
+            <option value="none">لا — خصم من الكريدي / رصيد</option>
+          </select>
+        </div>
+      </div>
+      <div class="overflow-x-auto border border-[var(--border)] rounded-lg max-h-60 overflow-y-auto">
+        <table class="w-full text-xs">
+          <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]"><tr><th class="p-2 text-start">السلعة</th><th class="p-2 text-center">متاح للإرجاع</th><th class="p-2 text-center w-24">كمية الإرجاع</th></tr></thead>
+          <tbody id="ret-items-tbody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeReturnModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إلغاء</button>
+        <button type="button" onclick="confirmReturn()" class="px-4 py-1.5 rounded-lg bg-[var(--warning)] text-white text-xs font-bold cursor-pointer">✓ تأكيد الإرجاع وإنشاء Avoir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTNER STATEMENT MODAL -->
+  <div id="statement-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 id="stmt-title" class="text-sm font-bold">كشف الحساب (Relevé)</h3><button type="button" onclick="printCurrentStatement()" class="px-2.5 py-1 rounded border border-[var(--border)] text-xs font-semibold hover:bg-[var(--sidebar)] cursor-pointer">🖨 طباعة الكشف</button>
+        <button type="button" onclick="document.getElementById('statement-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div id="stmt-body" class="space-y-2 text-xs max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- PAYMENT / VERSEMENT MODAL (Supports Sale OR Purchase) -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 id="pay-modal-title" class="text-sm font-bold">تسجيل دفعة (Avance / Versement)</h3>
+        <button type="button" onclick="closePaymentModal()" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="pay-kind" value="sale" />
+      <input type="hidden" id="pay-target-id" />
+      <div id="pay-modal-info" class="text-xs bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)]"></div>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div><label class="block text-[var(--muted-foreground)] mb-1">المبلغ المدفوع (DH)</label><input id="pay-amount" type="number" step="0.01" min="0.01" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">طريقة الأداء</label>
+          <select id="pay-mode" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <option value="Espèces">Espèces</option><option value="Chèque">Chèque</option><option value="Effet">Effet</option><option value="Virement">Virement</option>
+          </select>
+        </div>
+      </div>
+      <div id="pay-history-list" class="space-y-1 text-xs max-h-40 overflow-y-auto"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closePaymentModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إغلاق</button>
+        <button type="button" onclick="submitVersement()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">✓ تأكيد الدفعة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPENSE MODAL -->
+  <div id="expense-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">تسجيل مصروف</h3>
+        <button type="button" onclick="document.getElementById('expense-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div><label class="block text-[var(--muted-foreground)] mb-1">النوع</label><select id="exp-cat" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"><option value="كراء (Loyer)">كراء (Loyer)</option><option value="ضو وماء">ضو وماء</option><option value="نقل وتوصيل">نقل وتوصيل</option><option value="أجور (Salaires)">أجور (Salaires)</option><option value="صيانة ومصاريف أخرى">صيانة ومصاريف أخرى</option></select></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">المبلغ (DH)</label><input id="exp-amount" type="number" step="0.01" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">البيان</label><input id="exp-note" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">طريقة الأداء</label><select id="exp-mode" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"><option value="Espèces">Espèces (نقدا من الصندوق)</option><option value="Chèque">Chèque (شيك)</option><option value="Virement">Virement (تحويل)</option></select></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">التاريخ</label><input id="exp-date" type="date" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('expense-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إلغاء</button>
+        <button type="button" onclick="saveExpense()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOCK MOVEMENTS MODAL -->
+  <div id="movements-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <div class="flex items-center gap-2"><h3 id="log-modal-title" class="text-sm font-bold">سجل حركة المخزن والجرد</h3><button type="button" onclick="renderMovementsTab('stock')" id="log-tab-stock" class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">المخزن</button><button type="button" onclick="renderMovementsTab('audit')" id="log-tab-audit" class="px-2 py-0.5 rounded text-xs font-bold border border-[var(--border)] cursor-pointer">العمليات (Audit)</button><button type="button" onclick="renderMovementsTab('losses')" id="log-tab-losses" class="px-2 py-0.5 rounded text-xs font-bold border border-[var(--border)] cursor-pointer">التالف والخسائر</button></div>
+        <button type="button" onclick="document.getElementById('movements-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="overflow-y-auto max-h-96">
+        <table class="w-full text-xs">
+          <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)] sticky top-0">
+            <tr><th class="p-2 text-start">التاريخ والوقت</th><th class="p-2 text-start">النوع</th><th class="p-2 text-start">السلعة</th><th class="p-2 text-center">التغيير</th><th class="p-2 text-start">المستخدم</th><th class="p-2 text-start">السبب / المرجع</th></tr>
+          </thead>
+          <tbody id="movements-tbody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONVERT DEVIS MODAL -->
+  <div id="convert-devis-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 id="conv-devis-title" class="text-sm font-bold">تحويل Devis إلى Bon</h3>
+        <button type="button" onclick="document.getElementById('convert-devis-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="conv-devis-id" />
+      <div id="conv-stock-warning" class="hidden text-xs p-2.5 rounded-lg bg-amber-500/15 text-[var(--warning)] space-y-1"></div>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div><label class="block text-[var(--muted-foreground)] mb-1">طريقة الأداء</label><select id="conv-mode" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"><option value="Espèces">Espèces</option><option value="Chèque">Chèque</option><option value="Effet">Effet</option><option value="Virement">Virement</option><option value="Crédit">Crédit</option></select></div>
+        <div><label class="block text-[var(--muted-foreground)] mb-1">الحالة</label><select id="conv-status" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"><option value="paid">مدفوع (Payé)</option><option value="unpaid">كريدي (Non payé)</option></select></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('convert-devis-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إلغاء</button>
+        <button type="button" onclick="confirmConvertDevis()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">✓ تأكيد التحويل</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- END-OF-DAY & CASH DRAWER MODAL (La Caisse) -->
+  <div id="eod-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-4 space-y-3 my-auto text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">📊 الصندوق وتقرير آخر اليوم (La Caisse)</h3>
+        <button type="button" onclick="document.getElementById('eod-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">اليوم</label>
+          <input id="eod-date" type="date" dir="ltr" onchange="renderEodSummary()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">رصيد افتتاح الصندوق (DH)</label>
+          <div class="flex gap-1.5">
+            <input id="eod-opening" type="number" step="0.01" min="0" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" value="0" />
+            <button type="button" onclick="saveOpeningBalance()" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer shrink-0">حفظ</button>
+          </div>
+        </div>
+      </div>
+      <div id="eod-body" class="space-y-2"></div>
+
+      <!-- Clôture de Caisse -->
+      <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h4 class="font-bold text-xs">🔒 إغلاق الصندوق (Clôture de Caisse)</h4>
+          <span id="eod-diff-badge" class="px-2 py-0.5 rounded font-bold tabular-nums text-[11px]" dir="rtl"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">المبلغ الفعلي في الدرج (Actual Cash DH) *</label>
+            <input id="eod-actual-cash" type="number" step="0.01" min="0" dir="ltr" oninput="updateClosingDiffPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] tabular-nums font-bold" placeholder="0.00" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">السبب / ملاحظة (إلزامي إذا كان فرق)</label>
+            <input id="eod-closing-note" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]" placeholder="مثال: صرف ناقص، خطأ في الحساب..." />
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" onclick="saveCashClosing()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">✓ إغلاق وحفظ الصندوق</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <h4 class="font-bold text-xs">سجل إغلاقات الصندوق السابقة</h4>
+        <div id="eod-closings-list" class="max-h-40 overflow-y-auto border border-[var(--border)] rounded-lg divide-y divide-[var(--border)] text-[11px]"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <button type="button" onclick="printEodSummary()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">🖨 طباعة التقرير</button>
+        <button type="button" onclick="document.getElementById('eod-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP IMPORT SAFETY MODAL (Merge vs Replace) -->
+  <div id="import-modal" class="fixed inset-0 z-[60] hidden bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3 text-xs">
+      <h3 class="text-sm font-bold">استيراد نسخة احتياطية (حماية البيانات)</h3>
+      <p id="import-summary" class="text-[var(--muted-foreground)] whitespace-pre-line"></p>
+      <p class="p-2 rounded-lg bg-amber-500/15 text-[var(--warning)] font-medium">⚠ قبل أي استبدال أو دمج، سيأخذ البرنامج نسخة أمان تلقائية للبيانات الحالية.</p>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" onclick="cancelImportBackup()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إلغاء</button>
+        <button type="button" onclick="executeImportBackup('merge')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">دمج مع البيانات الحالية (آمن)</button>
+        <button type="button" onclick="executeImportBackup('replace')" class="px-3 py-1.5 rounded-lg bg-[var(--error)] text-white font-bold cursor-pointer">استبدال كامل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMER CREDIT LIMIT MODAL -->
+  <div id="limit-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-sm p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">سقف الكريدي للزبون (Plafond)</h3>
+        <button type="button" onclick="document.getElementById('limit-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="limit-client-name" />
+      <p id="limit-client-label" class="font-bold"></p>
+      <div>
+        <label class="block text-[var(--muted-foreground)] mb-1">الحد الأقصى للكريدي المسموح به (DH — 0 = بدون حد)</label>
+        <input id="limit-amount" type="number" step="0.01" min="0" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" value="0" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('limit-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إلغاء</button>
+        <button type="button" onclick="saveCustomerLimit()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">حفظ السقف</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- LOSS / DAMAGED GOODS / INTERNAL USE MODAL -->
+  <div id="loss-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">تسجيل تالف / استعمال داخلي للمحل</h3>
+        <button type="button" onclick="document.getElementById('loss-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="loss-product-id" />
+      <div id="loss-product-info" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">النوع</label>
+          <select id="loss-type" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <option value="تالف / منتهي الصلاحية">تالف / منتهي الصلاحية</option>
+            <option value="استعمال داخلي للمحل">استعمال داخلي للمحل</option>
+            <option value="مكسور / غير صالح للبيع">مكسور / غير صالح للبيع</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">الكمية (بالوحدة الأساسية)</label>
+          <input id="loss-qty" type="number" step="any" min="0.01" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" value="1" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-[var(--muted-foreground)] mb-1">السبب / ملاحظة</label>
+        <input id="loss-reason" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="مثال: مهرس أثناء النقل / استعملناه فالمحل" />
+      </div>
+      <p class="text-[11px] text-[var(--muted-foreground)]">✓ كينقص من المخزن وكيحسب التكلفة كخسارة منفصلة بلا ما يطلع فالمبيعات.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('loss-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إلغاء</button>
+        <button type="button" onclick="confirmLoss()" class="px-4 py-1.5 rounded-lg bg-[var(--error)] text-white font-bold cursor-pointer">✓ تأكيد الخصم وتسجيل الخسارة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARCODE & PRICE LABELS MODAL -->
+  <div id="labels-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-3xl p-4 space-y-3 my-auto text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">🏷 ملصقات الأثمنة والباركود (Shelf Labels — Offline)</h3>
+        <button type="button" onclick="document.getElementById('labels-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <select id="lbl-product" onchange="renderLabelsPreview()" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <option value="__ALL__">كل المنتوجات (ملصق واحد لكل سلعة)</option>
+        </select>
+        <div class="flex items-center gap-2">
+          <label class="text-[var(--muted-foreground)] shrink-0">عدد النسخ:</label>
+          <input id="lbl-count" type="number" min="1" max="60" value="1" oninput="renderLabelsPreview()" class="w-16 px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-center tabular-nums" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="lbl-show-barcode" type="checkbox" checked onchange="renderLabelsPreview()" class="accent-[var(--primary)]" /> إظهار الباركود</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="lbl-use-wholesale" type="checkbox" onchange="renderLabelsPreview()" class="accent-[var(--primary)]" /> ثمن الجملة (إن وجد)</label>
+        <button type="button" onclick="autoGenerateMissingBarcodes()" class="px-2.5 py-1 rounded border border-[var(--border)] font-semibold hover:bg-[var(--sidebar)] cursor-pointer">⚡ توليد باركود للسلع اللي ما عندهاش</button>
+      </div>
+      <div id="labels-preview" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-80 overflow-y-auto p-2 rounded-lg bg-slate-100 border border-[var(--border)]"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <button type="button" onclick="printLabelsSheet()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">🖨 طباعة الملصقات</button>
+        <button type="button" onclick="document.getElementById('labels-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHATSAPP SUMMARY MODAL -->
+  <div id="wa-modal" class="fixed inset-0 z-[55] hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 id="wa-title" class="text-sm font-bold">📲 ملخص جاهز لـ WhatsApp</h3>
+        <button type="button" onclick="document.getElementById('wa-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div>
+        <label class="block text-[var(--muted-foreground)] mb-1">رقم الهاتف (اختياري — مثال: 212612345678)</label>
+        <input id="wa-phone" type="text" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono" placeholder="2126..." />
+      </div>
+      <textarea id="wa-text" rows="10" class="w-full p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] leading-relaxed"></textarea>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" onclick="copyWhatsAppText()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-bold hover:bg-[var(--sidebar)] cursor-pointer">📋 نسخ النص</button>
+        <button type="button" onclick="openWhatsAppLink()" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">📲 إرسال في WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTO RESTOCK LIST MODAL -->
+  <div id="restock-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-3xl p-4 space-y-3 my-auto text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">📋 لائحة النواقص وطلبات الشراء (مرتبة حسب المورد)</h3>
+        <button type="button" onclick="document.getElementById('restock-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div id="restock-body" class="space-y-3 max-h-96 overflow-y-auto"></div>
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-[var(--border)]">
+        <span id="restock-total" class="font-bold text-sm"></span>
+        <div class="flex gap-2">
+          <button type="button" onclick="exportRestockCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold cursor-pointer">⬇ CSV (Excel)</button>
+          <button type="button" onclick="printRestockList()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">🖨 طباعة اللائحة</button>
+          <button type="button" onclick="document.getElementById('restock-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELD / DRAFT CARTS MODAL -->
+  <div id="held-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">📂 الفواتير المعلّقة مؤقتاً (Draft / Hold)</h3>
+        <button type="button" onclick="document.getElementById('held-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div id="held-body" class="space-y-2 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- SUPPLIER ADD/EDIT MODAL -->
+  <div id="supplier-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 id="sup-modal-title" class="text-sm font-bold">إضافة مورد جديد</h3>
+        <button type="button" onclick="document.getElementById('supplier-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input id="sup-id" type="hidden" />
+      <div class="space-y-2">
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">الاسم *</label>
+          <input id="sup-name" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="مثال: STE CALIDA MAROC" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">رقم الهاتف</label>
+            <input id="sup-phone" type="text" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="06 XX XX XX XX" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">الرصيد الافتتاحي (DH)</label>
+            <input id="sup-opening" type="number" min="0" step="0.01" dir="ltr" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" value="0" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">العنوان</label>
+          <input id="sup-address" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="درب عمر، الدار البيضاء" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">ملاحظات</label>
+          <textarea id="sup-notes" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="أيام التسليم، شروط الأداء..."></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <button type="button" onclick="document.getElementById('supplier-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إلغاء</button>
+        <button type="button" onclick="saveSupplier()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">حفظ المورد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK IMPORT PREVIEW MODAL (CSV / XLSX) -->
+  <div id="bulk-import-modal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-5xl p-4 space-y-3 my-auto text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
+        <div>
+          <h3 id="bulk-modal-title" class="text-sm font-bold">معاينة الاستيراد الجماعي (Excel / CSV)</h3>
+          <p id="bulk-file-meta" class="text-[11px] text-[var(--muted-foreground)]"></p>
+        </div>
+        <button type="button" onclick="closeBulkImportModal()" class="text-sm text-[var(--muted-foreground)] cursor-pointer px-1">✕</button>
+      </div>
+
+      <div id="bulk-stats-bar" class="flex flex-wrap items-center gap-2 text-[11px] font-semibold"></div>
+
+      <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-bold" id="bulk-dup-label">في حالة تكرار الكودبار:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="bulk-dup-policy" value="skip" checked onchange="renderBulkPreviewTable()" />
+            <span id="bulk-dup-skip-text">تجاهل المكرر (Skip)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="bulk-dup-policy" value="update" onchange="renderBulkPreviewTable()" />
+            <span id="bulk-dup-update-text">تحديث الأثمنة والكمية فقط (Update)</span>
+          </label>
+        </div>
+        <label id="bulk-add-sups-wrap" class="hidden inline-flex items-center gap-1.5 font-semibold text-[var(--primary)] cursor-pointer">
+          <input id="bulk-add-new-suppliers" type="checkbox" checked />
+          <span id="bulk-add-sups-label">إضافة الموردين الجدد تلقائياً</span>
+        </label>
+      </div>
+
+      <div class="overflow-x-auto max-h-[50vh] overflow-y-auto border border-[var(--border)] rounded-lg">
+        <table class="w-full text-[11px]">
+          <thead id="bulk-preview-thead" class="bg-[var(--sidebar)] text-[var(--muted-foreground)] sticky top-0"></thead>
+          <tbody id="bulk-preview-tbody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <div class="text-[11px] text-[var(--muted-foreground)]">✓ سيتم أخذ نسخة احتياطية للأمان تلقائياً قبل الحفظ. جميع البيانات القديمة تبقى محفوظة.</div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeBulkImportModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إلغاء</button>
+          <button id="bulk-confirm-btn" type="button" onclick="confirmBulkImport()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">✓ تأكيد الاستيراد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK IMPORT RESULT SUMMARY MODAL -->
+  <div id="bulk-summary-modal" class="fixed inset-0 z-[65] hidden bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3 text-xs">
+      <h3 class="text-sm font-bold text-[var(--success)]">✓ ملخص الاستيراد</h3>
+      <p id="bulk-summary-text" class="text-xs leading-relaxed whitespace-pre-line"></p>
+      <div class="flex justify-end pt-2">
+        <button type="button" onclick="document.getElementById('bulk-summary-modal').classList.add('hidden')" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">حسناً</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEGROUPAGE MODAL (Wholesale -> Retail Stock Conversion) -->
+  <div id="degroup-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-4 space-y-3 my-auto text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">⇆ تفكيك / تحويل المخزون (Dégroupage)</h3>
+        <button type="button" onclick="document.getElementById('degroup-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <input id="deg-source-id" type="hidden" />
+      <div id="deg-source-info" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">المنتوج المستهدف (التقسيط / الوحدة الصغيرة) *</label>
+          <select id="deg-target-id" onchange="renderDegroupPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">شحال وحدة في كل تفكيك *</label>
+            <input id="deg-factor" type="number" min="0.01" step="any" dir="ltr" oninput="renderDegroupPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" value="12" placeholder="مثلاً: 12 أو 25" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">شحال بغيتي تفكك *</label>
+            <input id="deg-qty" type="number" min="0.01" step="any" dir="ltr" oninput="renderDegroupPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular-nums" value="1" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="deg-save-link" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+          <span>حفظ هاد الربط للتحويل بكليك وحدة المرة الجاية</span>
+        </label>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">ملاحظة (اختياري)</label>
+          <input id="deg-note" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="تفكيك كارطونة للبيع بالتقسيط..." />
+        </div>
+        <div id="deg-preview" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <button type="button" onclick="document.getElementById('degroup-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">إلغاء</button>
+        <button type="button" onclick="confirmDegroup()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">✓ تأكيد التحويل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (replaces native confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-sm p-4 space-y-3">
+      <h3 id="confirm-title" class="text-sm font-bold">تأكيد العملية</h3>
+      <p id="confirm-msg" class="text-xs text-[var(--muted-foreground)] whitespace-pre-line"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirm(false)" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">إلغاء</button>
+        <button type="button" onclick="closeConfirm(true)" class="px-4 py-1.5 rounded-lg bg-[var(--error)] text-white text-xs font-bold cursor-pointer">نعم، متأكد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT MODAL (Bon / Facture / Devis / Avoir) -->
+  <div id="bon-modal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-3xl p-4 sm:p-5 space-y-3 my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 no-print pb-2 border-b border-[var(--border)]">
+        <h3 id="bon-modal-heading" class="text-sm sm:text-base font-extrabold">معاينة وطباعة</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="bon-paper-style" onchange="updatePrintStyle()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold">
+            <option value="white">A4 أبيض (رسمي / احترافي)</option>
+            <option value="yellow">ورق أصفر (نموذج المحل)</option>
+            <option value="ticket">تذكرة حرارية (80mm)</option>
+            <option value="ticket58">تذكرة صغيرة (58mm)</option>
+          </select>
+          <button type="button" onclick="shareCurrentDocWhatsApp()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:opacity-95 cursor-pointer">📲 WhatsApp</button>
+          <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-95 cursor-pointer">🖨 طباعة / PDF</button>
+          <button type="button" onclick="document.getElementById('bon-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold hover:bg-[var(--sidebar)] cursor-pointer">إغلاق</button>
+        </div>
+      </div>
+
+      <div id="print-area" dir="ltr" class="doc-facture bg-white text-[#0f172a] rounded-xl border border-slate-300 shadow-sm text-xs font-sans overflow-hidden">
+        <!-- Top Accent Band -->
+        <div id="bon-accent-bar" class="h-1.5 w-full" style="background: var(--doc-accent);"></div>
+
+        <div id="bon-inner" class="p-5 sm:p-7 space-y-4">
+          <!-- Executive Header -->
+          <div id="bon-header-grid" class="flex flex-wrap justify-between items-start gap-4 pb-4 border-b-2" style="border-color: var(--doc-accent);">
+            <div class="flex items-start gap-3 min-w-0 max-w-[60%]">
+              <img id="bon-store-logo" alt="Logo" class="hidden w-14 h-14 object-contain rounded-lg border border-slate-200 bg-white p-0.5 shrink-0" />
+              <div class="min-w-0 space-y-0.5">
+                <div id="bon-store-name" class="font-extrabold text-lg sm:text-xl uppercase tracking-tight leading-tight" style="color: var(--doc-accent);"></div>
+                <div class="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Matériel Sanitaire, Plomberie &amp; Robinetterie</div>
+                <div id="bon-store-city" class="font-semibold text-[11px] uppercase text-slate-700 pt-0.5"></div>
+                <div id="bon-store-address" class="text-[10px] text-slate-600"></div>
+                <div id="bon-store-meta" class="text-[10px] font-mono text-slate-700"></div>
+              </div>
+            </div>
+            <div class="text-right space-y-1 shrink-0">
+              <div id="bon-doc-type" class="inline-block px-3.5 py-1 rounded-md text-white font-extrabold text-xs tracking-wider uppercase" style="background: var(--doc-accent);">BON DE SORTIE</div>
+              <div id="bon-number" class="text-base font-extrabold text-slate-900 tabular-nums pt-0.5">BL N°1913</div>
+              <div class="text-[11px] text-slate-600">Date : <b id="bon-date" class="text-slate-900 tabular-nums"></b></div>
+              <div class="text-[11px] text-slate-600"><span id="bon-echeance-label">DATE ECHEANCE</span> : <b id="bon-echeance" class="text-slate-900 tabular-nums"></b></div>
+            </div>
+          </div>
+
+          <!-- Client & Payment Info Card -->
+          <div id="bon-info-card" class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg p-3 border text-[11px]" style="background: var(--doc-soft); border-color: var(--doc-border);">
+            <div class="space-y-0.5">
+              <div id="bon-client-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Client / Destinataire</div>
+              <div id="bon-client" class="text-sm font-extrabold uppercase text-slate-900"></div>
+              <div class="text-slate-600">Commercial : <b id="bon-commercial" class="text-slate-900 uppercase"></b></div>
+            </div>
+            <div class="sm:text-right space-y-0.5">
+              <div><span id="bon-mode-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">MODE DE REGLEMENT</span></div>
+              <div id="bon-mode" class="font-bold text-slate-900 text-xs"></div>
+              <div class="text-slate-600">Réf. : <b id="bon-ref" class="text-slate-900 font-mono"></b></div>
+            </div>
+          </div>
+
+          <!-- Items Table -->
+          <table class="w-full border-collapse text-[11px] overflow-hidden rounded-md" style="border: 1px solid var(--doc-border);">
+            <thead>
+              <tr id="bon-thead-row" class="text-white" style="background: var(--doc-accent);">
+                <th class="px-2 py-2 text-center w-9 font-bold">#</th>
+                <th class="px-2 py-2 text-left font-bold">Désignation</th>
+                <th class="px-2 py-2 text-center w-20 font-bold">Qté</th>
+                <th class="px-2 py-2 text-right w-20 font-bold">P.U</th>
+                <th class="px-2 py-2 text-right w-24 font-bold">Montant</th>
+              </tr>
+            </thead>
+            <tbody id="bon-items-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+
+          <!-- Summary Footer: Words + Totals -->
+          <div id="bon-summary-wrap" class="flex flex-wrap justify-between items-start gap-4 pt-1">
+            <div class="flex-1 min-w-[200px] space-y-2.5 text-[11px]">
+              <div id="bon-words-box" class="hidden p-2.5 rounded-lg border text-[10px]" style="background: var(--doc-soft); border-color: var(--doc-border);">
+                <div id="bon-words-label" class="font-semibold text-slate-600">Arrêtée la présente pièce à la somme de :</div>
+                <div id="bon-words" class="font-bold text-slate-900 mt-0.5 leading-snug"></div>
+              </div>
+              <div id="bon-signatures" class="grid grid-cols-2 gap-4 pt-5 text-[10px] text-slate-600">
+                <div class="text-center border-t border-slate-400 pt-1 font-semibold">Signature Client</div>
+                <div class="text-center border-t border-slate-400 pt-1 font-semibold">Cachet &amp; Signature</div>
+              </div>
+            </div>
+
+            <div class="w-full sm:w-72 space-y-1.5 shrink-0">
+              <div id="bon-extras" class="text-right text-[11px] space-y-1 px-2"></div>
+              <div class="flex justify-between items-center gap-3 rounded-lg px-3.5 py-2.5 text-white shadow-sm whitespace-nowrap" style="background: var(--doc-accent);">
+                <span id="bon-net-label" class="font-bold text-[11px] uppercase tracking-wide">NET A PAYER</span>
+                <span id="bon-net" class="font-extrabold text-base tabular-nums"></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="bon-footer-note" dir="rtl" class="text-center font-bold text-xs pt-3 border-t border-slate-300 text-slate-700"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT IMAGE ZOOM MODAL -->
+  <div id="image-preview-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 z-[65] hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm p-4 space-y-3 text-center">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 id="img-zoom-title" class="text-sm font-bold truncate">صورة السلعة</h3>
+        <button type="button" onclick="document.getElementById('image-preview-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="w-full aspect-square rounded-xl border border-[var(--border)] bg-white flex items-center justify-center overflow-hidden">
+        <img id="img-zoom-el" src="" alt="" class="w-full h-full object-contain" />
+      </div>
+      <div id="img-zoom-meta" class="text-xs text-[var(--muted-foreground)]"></div>
+    </div>
+  </div>
+
+  <!-- WAREHOUSES MANAGEMENT MODAL (Task 2) -->
+  <div id="warehouses-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 z-50 hidden bg-black/55 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-2xl p-4 space-y-4 my-auto text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+        <h3 class="text-sm font-bold">🏭 إدارة المخازن المستقلة وربط المحلات</h3>
+        <button type="button" onclick="document.getElementById('warehouses-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div id="warehouses-list" class="space-y-2 max-h-60 overflow-y-auto scroll-thin"></div>
+      <div class="border-t border-[var(--border)] pt-3 space-y-2.5">
+        <div class="font-bold">+ إضافة مخزن جديد (مستقل)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="wh-new-name" type="text" placeholder="اسم المخزن (مثلاً: مخزن درب عمر)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          <input id="wh-new-code" type="text" dir="ltr" placeholder="Code (مثلاً: DEPOT2)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          <input id="wh-new-location" type="text" placeholder="العنوان / الموقع (اختياري)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          <select id="wh-new-store" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"></select>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="wh-new-primary" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
+            <span>تعيين كمخزن رئيسي لهاد المحل</span>
+          </label>
+          <button type="button" onclick="addWarehouseUI()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">+ إنشاء المخزن</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOCK TRANSFER MODAL (Task 2) -->
+  <div id="transfer-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 z-50 hidden bg-black/55 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-xl p-4 space-y-3 my-auto text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+        <h3 class="text-sm font-bold">🔄 تحويل مخزون بين المخازن (Transfert)</h3>
+        <button type="button" onclick="document.getElementById('transfer-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">من مخزن (المصدر)</label>
+          <select id="tr-from-wh" onchange="refreshTransferProductOptions()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">إلى مخزن (الوجهة)</label>
+          <select id="tr-to-wh" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold"></select>
+        </div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+        <div class="flex flex-wrap sm:flex-nowrap gap-2 items-end">
+          <div class="flex-1 min-w-[160px]">
+            <label class="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">السلعة (مع المتوفر في المصدر)</label>
+            <select id="tr-product-select" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]"></select>
+          </div>
+          <div class="w-24">
+            <label class="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">الكمية</label>
+            <input id="tr-qty-input" type="number" step="any" min="0.001" value="1" dir="ltr" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-center tabular-nums" />
+          </div>
+          <button type="button" onclick="addTransferLine()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">+ إضافة</button>
+        </div>
+        <div id="tr-lines-wrap" class="space-y-1 max-h-40 overflow-y-auto scroll-thin"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input id="tr-reason" type="text" value="تزويد فرع" placeholder="السبب (مثلاً: تزويد فرع، إعادة ترتيب)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+        <input id="tr-notes" type="text" placeholder="ملاحظات إضافية (اختياري)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+      </div>
+      <div id="tr-error-box" class="hidden p-2 rounded-lg bg-red-500/15 text-[var(--error)] font-semibold"></div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="document.getElementById('transfer-modal').classList.add('hidden')" class="px-3 py-2 rounded-lg border border-[var(--border)] cursor-pointer">إلغاء</button>
+        <button id="tr-submit-btn" type="button" onclick="confirmStockTransfer()" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-white font-bold cursor-pointer">✓ تأكيد التحويل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSFERS HISTORY MODAL (Task 2) -->
+  <div id="transfers-history-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 z-50 hidden bg-black/55 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-3xl p-4 space-y-3 my-auto text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+        <h3 class="text-sm font-bold">📜 سجل تحويلات المخزون (Transfer History)</h3>
+        <button type="button" onclick="document.getElementById('transfers-history-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <div class="overflow-x-auto max-h-[60vh] scroll-thin">
+        <table class="w-full text-xs">
+          <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+            <tr>
+              <th class="p-2 text-start">رقم التحويل</th>
+              <th class="p-2 text-start">التاريخ</th>
+              <th class="p-2 text-start">من ← إلى</th>
+              <th class="p-2 text-start">السلع والكميات</th>
+              <th class="p-2 text-start">السبب / المستخدم</th>
+              <th class="p-2 text-center">الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="transfers-history-tbody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANDROID INSTALL GUIDE MODAL -->
+  <div id="install-help-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 z-[65] hidden bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <h3 class="text-sm font-bold">📲 تثبيت SaniStock Pro كتطبيق على Android</h3>
+        <button type="button" onclick="document.getElementById('install-help-modal').classList.add('hidden')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <ol class="list-decimal list-inside space-y-2 leading-relaxed">
+        <li>افتح الرابط المباشر للتطبيق في متصفح <b>Google Chrome</b> (لا بد أن يبدأ بـ <code dir="ltr">https://</code>).</li>
+        <li>اضغط على زر القائمة <b>⋮</b> في أعلى المتصفح.</li>
+        <li>اختر <b>«تثبيت التطبيق» (Install app)</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>
+        <li>أكد التثبيت — ستظهر أيقونة <b>SaniStock Pro</b> على شاشة الهاتف وسيعمل حتى <b>بدون إنترنت (Offline)</b>!</li>
+      </ol>
+      <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-[var(--warning)] font-medium">
+        ⚠ ملاحظة: إذا فتحت الملف داخل عارض داخلي أو بـ <code dir="ltr">file://</code>، فلن يظهر زر التثبيت — استعمل رابط <code dir="ltr">https://</code> داخل Chrome.
+      </div>
+      <button type="button" onclick="document.getElementById('install-help-modal').classList.add('hidden')" class="w-full py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">فهمت ✓</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2 rounded-lg bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg"></div>
+
+  <script src="./js/core/config.js"></script>
+  <script src="./js/core/errors.js"></script>
+  <script src="./js/core/utils.js"></script>
+  <script src="./js/core/french-words.js"></script>
+  <script src="./js/services/idb.service.js"></script>
+  <script src="./js/services/pwa.service.js"></script>
+  <script src="./js/services/tenant.service.js"></script>
+  <script src="./js/services/warehouse.service.js"></script>
+  <script src="./js/services/subscription.service.js"></script>
+  <script src="./js/services/supabase.service.js"></script>
+  <script src="./js/services/sync.service.js"></script>
+  <script src="./js/services/state.service.js"></script>
+  <script src="./js/services/storage.service.js"></script>
+  <script src="./js/services/finance.service.js"></script>
+  <script src="./js/services/inventory.service.js"></script>
+  <script src="./js/services/csv.service.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

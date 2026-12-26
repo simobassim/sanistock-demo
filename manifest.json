@@ -1,0 +1,66 @@
+{
+  "id": "./?source=pwa-demo",
+  "name": "SaniStock Pro — نسخة تجريبية",
+  "short_name": "SaniStock Pro",
+  "description": "نسخة تجريبية مستقلة أوفلاين من SaniStock Pro لتسيير المخزون، المبيعات، المشتريات، الكريدي، والصندوق على Android.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html?source=pwa-demo",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "prefer_related_applications": false,
+  "background_color": "#0b1120",
+  "theme_color": "#0f2d52",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "بيع جديد (POS)",
+      "short_name": "بيع جديد",
+      "description": "فتح شاشة البيع السريع مباشرة",
+      "url": "./index.html?tab=sales",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "المخزن والجرد",
+      "short_name": "المخزن",
+      "description": "عرض المخزن والمخازن المستقلة",
+      "url": "./index.html?tab=stock",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "الزبناء والديون",
+      "short_name": "الديون",
+      "description": "متابعة الكريدي والدفعات",
+      "url": "./index.html?tab=partners",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نماذج الفواتير والبونات — SANI MEHDI CHIGUER</title>
+  <link rel="icon" href="data:," />
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+
+    :root {
+      --background: #f4f6fa;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #eef2f7;
+      --card-border: #e2e8f0;
+      --border: #dde3ec;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --code-foreground: #1e293b;
+      --primary: #0f2d52;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #0f172a;
+      --accent: #2563eb;
+      --link: #1d4ed8;
+      --success: #0f766e;
+      --warning: #b45309;
+      --error: #be123c;
+    }
+    body { font-family: "Segoe UI", Tahoma, Arial, system-ui, sans-serif; line-height: 1.5; }
+    .shadow-soft { box-shadow: 0 8px 28px -8px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.05); }
+    header, aside, main { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @media print {
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      #preview-wrapper { padding: 0 !important; border: none !important; background: transparent !important; box-shadow: none !important; }
+      #invoice-paper {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        border-radius: 0 !important;
+        border: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #invoice-paper.paper-ticket {
+        width: 80mm !important;
+        padding: 4mm !important;
+        border: none !important;
+      }
+    }
+    .paper-yellow { background: #fef9c3; color: #0f172a; border: 1px solid #d97706; }
+    .paper-white { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .paper-ticket { background: #ffffff; color: #0f172a; border: 1px dashed #94a3b8; max-width: 320px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <!-- Top Header & Template Switcher -->
+    <header class="no-print bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-base sm:text-lg font-bold">نماذج الفواتير والبونات الجاهزة للطباعة</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">اختار الموديل، عدّل المعلومات والسلع مباشرة، وضغط على طباعة (أو Save as PDF).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 cursor-pointer">
+            🖨 طباعة / حفظ PDF
+          </button>
+          <a href="./index.html" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--sidebar)]">→ العودة للبرنامج</a>
+          <button type="button" onclick="resetSample()" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--sidebar)] cursor-pointer">
+            إرجاع بيانات BL N°1913
+          </button>
+        </div>
+      </div>
+
+      <!-- Template Picker -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+        <button type="button" data-tpl="bon" onclick="selectTemplate('bon')" class="tpl-btn p-2.5 rounded-lg border text-start transition cursor-pointer">
+          <div class="font-bold">1. بون خروج (Bon de Sortie)</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">ورق أصفر — نفس نموذج المحل</div>
+        </button>
+        <button type="button" data-tpl="facture" onclick="selectTemplate('facture')" class="tpl-btn p-2.5 rounded-lg border text-start transition cursor-pointer">
+          <div class="font-bold">2. فاتورة رسمية (Facture A4)</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">ICE / IF / RC / TVA 20% + الحروف</div>
+        </button>
+        <button type="button" data-tpl="devis" onclick="selectTemplate('devis')" class="tpl-btn p-2.5 rounded-lg border text-start transition cursor-pointer">
+          <div class="font-bold">3. عرض ثمن (Devis A4)</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">مدة الصلاحية + مكان التوقيع</div>
+        </button>
+        <button type="button" data-tpl="ticket" onclick="selectTemplate('ticket')" class="tpl-btn p-2.5 rounded-lg border text-start transition cursor-pointer">
+          <div class="font-bold">4. تذكرة سريعة (80mm)</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">وصل حراري صغير للكليان</div>
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Editor Panel -->
+      <aside class="no-print lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+        <h2 class="text-sm font-bold border-b border-[var(--border)] pb-2">تعديل بيانات الفاتورة</h2>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="col-span-2">
+            <label class="block text-[var(--muted-foreground)] mb-1">اسم المحل</label>
+            <input id="f-store-name" type="text" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="SANI MEHDI CHIGUER" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">المدينة / العنوان</label>
+            <input id="f-store-city" type="text" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="CASABLANCA" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">الهاتف</label>
+            <input id="f-store-phone" type="text" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-start" value="06 00 00 00 00" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">ICE</label>
+            <input id="f-store-ice" type="text" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-start font-mono" value="002345678000019" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">IF / RC / Patente</label>
+            <input id="f-store-rc" type="text" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-start font-mono" value="IF: 12345678 | RC: 456789" />
+          </div>
+        </div>
+
+        <div class="border-t border-[var(--border)] pt-2.5 grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">رقم الوثيقة</label>
+            <input id="f-doc-num" type="text" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-start font-bold" value="BL N°1913" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">التاريخ</label>
+            <input id="f-date" type="date" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="2026-12-03" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">الزبون (Client)</label>
+            <input id="f-client" type="text" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="OULFA" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">ICE الزبون (اختياري)</label>
+            <input id="f-client-ice" type="text" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-start font-mono" placeholder="001..." />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">المسؤول (Commercial)</label>
+            <input id="f-commercial" type="text" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="SAID" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">طريقة الأداء</label>
+            <select id="f-mode" onchange="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+              <option value="Espèces">Espèces (نقدا)</option>
+              <option value="Chèque">Chèque (شيك)</option>
+              <option value="Effet / Traite">Effet / Traite</option>
+              <option value="Virement">Virement (تحويل)</option>
+              <option value="Crédit">Crédit (كريدي)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">الاستحقاق / الصلاحية</label>
+            <input id="f-echeance" type="date" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="2026-12-18" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">المرجع (Nos Réf.)</label>
+            <input id="f-ref" type="text" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-start" placeholder="اختياري" />
+          </div>
+          <div>
+            <label class="block text-[var(--muted-foreground)] mb-1">التخفيض (Remise DH)</label>
+            <input id="f-discount" type="number" min="0" step="0.01" dir="ltr" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-start tabular-nums" value="0" />
+          </div>
+          <div class="flex items-end pb-1">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="f-tva" type="checkbox" onchange="renderPreview()" class="accent-[var(--primary)] w-4 h-4" />
+              <span class="font-semibold">TVA 20%</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Line Items Editor -->
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold">السلع (Articles)</span>
+            <button type="button" onclick="addItem()" class="text-[var(--link)] font-semibold hover:underline cursor-pointer">+ إضافة سطر</button>
+          </div>
+          <div id="items-editor" class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <div class="border-t border-[var(--border)] pt-2.5">
+          <label class="block text-[var(--muted-foreground)] mb-1">ملاحظة أسفل الوثيقة</label>
+          <input id="f-footer" type="text" oninput="renderPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="السلعة المسلمة لا يقبل إرجاعها بعد مرور 15 يوما من تاريخ استلامها" />
+        </div>
+      </aside>
+
+      <!-- Live Printable Preview -->
+      <main id="preview-wrapper" class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-6 overflow-x-auto">
+        <div id="invoice-paper" dir="ltr" class="paper-yellow mx-auto rounded-lg p-5 sm:p-7 shadow-sm text-xs font-sans"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/core/utils.js"></script>
+  <script src="./js/core/french-words.js"></script>
+  <script>
+    let currentTpl = 'bon';
+    let items = [];
+
+    function getDefaultItems() {
+      return [
+        { name: 'BOUCHONS 110 PVC', qty: 30, unit: 'pcs', pu: 8.60 },
+        { name: 'BOUCHONS 32 PVC', qty: 50, unit: 'pcs', pu: 1.57 },
+        { name: 'BOUCHON GALV 1/2', qty: 500, unit: 'pcs', pu: 1.25 },
+        { name: 'FLIXIBLE PORTO 1/2X1/2 MF 40*', qty: 40, unit: 'pcs', pu: 13.50 },
+        { name: 'BOUCHON FEM CUIVRE 3/4', qty: 18, unit: 'pcs', pu: 6.80 },
+        { name: 'FIXATION CHAUFEAU', qty: 20, unit: 'pcs', pu: 6.50 },
+        { name: 'FIXATION LAVABO BES', qty: 20, unit: 'pcs', pu: 6.50 },
+        { name: 'PRO MITIGEUR LAVABO 137 CALIDA', qty: 6, unit: 'pcs', pu: 220.00 },
+        { name: 'PRO MITIGEUR LAVABO 155 CALIDA', qty: 6, unit: 'pcs', pu: 280.00 }
+      ];
+    }
+
+    // Shared helpers from SaniStock Core (no duplication with index.html)
+    const { escapeHtml, fmt, fmtQty, fmtDate } = window.SaniStock.Utils;
+    const { numberToFrenchWords } = window.SaniStock.FrenchWords;
+
+    function selectTemplate(tpl) {
+      currentTpl = tpl;
+      document.querySelectorAll('.tpl-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tpl') === tpl;
+        btn.className = active
+          ? 'tpl-btn p-2.5 rounded-lg border border-[var(--primary)] bg-[var(--sidebar)] text-start transition cursor-pointer'
+          : 'tpl-btn p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--sidebar)] text-start transition cursor-pointer';
+      });
+      if (tpl === 'facture') {
+        document.getElementById('f-doc-num').value = 'FAC-2026-042';
+        document.getElementById('f-tva').checked = true;
+      } else if (tpl === 'devis') {
+        document.getElementById('f-doc-num').value = 'DEV-2026-101';
+        document.getElementById('f-tva').checked = true;
+      } else if (tpl === 'ticket') {
+        document.getElementById('f-doc-num').value = 'TKT-0842';
+        document.getElementById('f-tva').checked = false;
+      } else {
+        document.getElementById('f-doc-num').value = 'BL N°1913';
+        document.getElementById('f-tva').checked = false;
+      }
+      renderPreview();
+    }
+
+    function renderItemsEditor() {
+      document.getElementById('items-editor').innerHTML = items.map((it, idx) => `
+        <div class="grid grid-cols-12 gap-1 items-center bg-[var(--background)] border border-[var(--border)] rounded-lg p-1.5">
+          <input type="text" value="${escapeHtml(it.name)}" oninput="items[${idx}].name=this.value; renderPreview()" class="col-span-5 px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px]" placeholder="السلعة" />
+          <input type="number" step="any" min="0.01" dir="ltr" value="${it.qty}" oninput="items[${idx}].qty=Math.max(0.01,parseFloat(this.value)||0); renderPreview()" class="col-span-2 px-1 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-center tabular-nums text-[11px]" />
+          <input type="number" step="0.01" min="0" dir="ltr" value="${it.pu}" oninput="items[${idx}].pu=Math.max(0,parseFloat(this.value)||0); renderPreview()" class="col-span-3 px-1 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-center tabular-nums text-[11px]" />
+          <button type="button" onclick="removeItem(${idx})" class="col-span-2 text-[var(--error)] font-bold hover:opacity-75 cursor-pointer text-center">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addItem() {
+      items.push({ name: 'NOUVEL ARTICLE', qty: 1, unit: 'pcs', pu: 10.00 });
+      renderItemsEditor();
+      renderPreview();
+    }
+
+    function removeItem(idx) {
+      if (items.length <= 1) return;
+      items.splice(idx, 1);
+      renderItemsEditor();
+      renderPreview();
+    }
+
+    function resetSample() {
+      items = getDefaultItems();
+      document.getElementById('f-store-name').value = 'SANI MEHDI CHIGUER';
+      document.getElementById('f-store-city').value = 'CASABLANCA';
+      document.getElementById('f-client').value = 'OULFA';
+      document.getElementById('f-commercial').value = 'SAID';
+      document.getElementById('f-date').value = '2026-12-03';
+      document.getElementById('f-discount').value = '0';
+      renderItemsEditor();
+      selectTemplate('bon');
+    }
+
+    function getForm() {
+      const subtotal = items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.pu) || 0), 0);
+      const discount = Math.min(subtotal, Math.max(0, parseFloat(document.getElementById('f-discount').value) || 0));
+      const netHT = subtotal - discount;
+      const tvaOn = document.getElementById('f-tva').checked;
+      const tva = tvaOn ? netHT * 0.20 : 0;
+      const total = netHT + tva;
+      return {
+        storeName: document.getElementById('f-store-name').value.trim() || 'SANI MEHDI CHIGUER',
+        storeCity: document.getElementById('f-store-city').value.trim() || 'CASABLANCA',
+        storePhone: document.getElementById('f-store-phone').value.trim(),
+        storeIce: document.getElementById('f-store-ice').value.trim(),
+        storeRc: document.getElementById('f-store-rc').value.trim(),
+        docNum: document.getElementById('f-doc-num').value.trim() || 'N°001',
+        date: fmtDate(document.getElementById('f-date').value),
+        echeance: fmtDate(document.getElementById('f-echeance').value),
+        client: document.getElementById('f-client').value.trim() || 'CLIENT DIVERS',
+        clientIce: document.getElementById('f-client-ice').value.trim(),
+        commercial: document.getElementById('f-commercial').value.trim() || '',
+        mode: document.getElementById('f-mode').value,
+        ref: document.getElementById('f-ref').value.trim(),
+        footer: document.getElementById('f-footer').value.trim(),
+        subtotal, discount, netHT, tvaOn, tva, total
+      };
+    }
+
+    function renderBon(d) {
+      const rows = items.map((it, i) => `
+        <tr class="border-b border-amber-300/70">
+          <td class="border-r border-gray-800 px-1.5 py-1.5 text-center">${i + 1}</td>
+          <td class="border-r border-gray-800 px-1.5 py-1.5 text-right tabular-nums">${Number(it.qty).toFixed(3)}</td>
+          <td class="border-r border-gray-800 px-2 py-1.5 font-medium">${escapeHtml(it.name)}</td>
+          <td class="border-r border-gray-800 px-1.5 py-1.5 text-right tabular-nums">${Number(it.pu).toFixed(3)}</td>
+          <td class="px-2 py-1.5 text-right font-semibold tabular-nums">${fmt(it.qty * it.pu)}</td>
+        </tr>
+      `).join('');
+      const padRows = Array.from({ length: Math.max(0, 12 - items.length) }).map(() => `
+        <tr><td class="border-r border-gray-800 h-6"></td><td class="border-r border-gray-800"></td><td class="border-r border-gray-800"></td><td class="border-r border-gray-800"></td><td></td></tr>
+      `).join('');
+      return `
+        <div class="space-y-3">
+          <div class="grid grid-cols-12 gap-3 items-start">
+            <div class="col-span-5 border border-gray-800">
+              <div class="bg-amber-200/80 border-b border-gray-800 px-2 py-1 font-bold text-center text-[11px]">MODE DE REGLEMENT</div>
+              <div class="px-2 py-1.5 text-center font-semibold min-h-[24px]">${escapeHtml(d.mode)}</div>
+              <div class="border-t border-gray-800 px-2 py-1 text-[11px]">DATE ECHEANCE : <span class="font-semibold">${escapeHtml(d.echeance || d.date)}</span></div>
+              <div class="bg-amber-200/80 border-t border-gray-800 px-2 py-1 font-bold text-center text-[11px]">NOS REFERENCE</div>
+              <div class="px-2 py-1 text-center min-h-[22px]">${escapeHtml(d.ref)}</div>
+            </div>
+            <div class="col-span-7 space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <div class="border border-gray-800 text-center">
+                  <div class="bg-amber-200/80 border-b border-gray-800 py-1 font-bold text-[11px]">BON DE SORTIE</div>
+                  <div class="py-1.5 font-bold text-sm">${escapeHtml(d.docNum)}</div>
+                </div>
+                <div class="border border-gray-800 text-center">
+                  <div class="bg-amber-200/80 border-b border-gray-800 py-1 font-bold text-[11px]">Date</div>
+                  <div class="py-1.5 font-semibold text-sm">${escapeHtml(d.date)}</div>
+                </div>
+              </div>
+              <div class="px-1">
+                <div class="font-bold text-base uppercase tracking-wide">${escapeHtml(d.storeName)}</div>
+                <div class="font-semibold text-xs uppercase">${escapeHtml(d.storeCity)} ${d.storePhone ? '— Tél: ' + escapeHtml(d.storePhone) : ''}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center text-[11px] border-b border-gray-500 pb-1.5">
+            <div>Client : <span class="font-bold uppercase text-xs">${escapeHtml(d.client)}</span></div>
+            <div>commercial : <span class="font-bold uppercase">${escapeHtml(d.commercial)}</span></div>
+          </div>
+
+          <table class="w-full border border-gray-800 border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-amber-200/80 border-b border-gray-800">
+                <th class="border-r border-gray-800 p-1.5 text-center w-12">Indice</th>
+                <th class="border-r border-gray-800 p-1.5 text-right w-20">Quantité</th>
+                <th class="border-r border-gray-800 p-1.5 text-left">Désignation</th>
+                <th class="border-r border-gray-800 p-1.5 text-right w-24">P.U</th>
+                <th class="p-1.5 text-right w-28">Montant</th>
+              </tr>
+            </thead>
+            <tbody>${rows}${padRows}</tbody>
+          </table>
+
+          ${(d.discount > 0 || d.tvaOn) ? `
+            <div class="flex justify-end">
+              <div class="w-64 text-right text-[11px] space-y-0.5 border border-gray-800 p-2 bg-amber-100/60">
+                <div class="flex justify-between"><span>Sous-total HT:</span><span class="tabular-nums">${fmt(d.subtotal)} DH</span></div>
+                ${d.discount > 0 ? `<div class="flex justify-between"><span>Remise:</span><span class="tabular-nums">-${fmt(d.discount)} DH</span></div>` : ''}
+                ${d.tvaOn ? `<div class="flex justify-between"><span>TVA (20%):</span><span class="tabular-nums">+${fmt(d.tva)} DH</span></div>` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="flex justify-between items-center border-2 border-gray-900">
+            <div class="bg-amber-200/90 px-4 py-2 font-bold text-sm border-r-2 border-gray-900 w-44">NET A PAYER</div>
+            <div class="px-4 py-2 font-bold text-lg tabular-nums">${fmt(d.total)} DH</div>
+          </div>
+
+          <div class="flex justify-between items-end pt-4 text-[11px]">
+            <div class="text-center w-40 border-t border-gray-600 pt-1">Signature Client</div>
+            <div class="text-center w-40 border-t border-gray-600 pt-1">Cachet & Signature</div>
+          </div>
+
+          <div dir="rtl" class="text-center font-bold text-sm pt-3 border-t border-amber-400">
+            ${escapeHtml(d.footer)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFactureOrDevis(d, isDevis) {
+      const accent = isDevis ? '#0f766e' : '#0f2d52';
+      const soft = isDevis ? '#ecfdf5' : '#eef4fb';
+      const bd = isDevis ? '#a7f3d0' : '#cbd5e1';
+      const title = isDevis ? 'DEVIS / عرض ثمن' : 'FACTURE / فاتورة';
+      const logoImg = storeLogoDataUrl
+        ? `<img src="${storeLogoDataUrl}" alt="Logo" class="w-16 h-16 object-contain rounded-lg border border-slate-200 bg-white p-1 shrink-0" />`
+        : '';
+      const rows = items.map((it, i) => `
+        <tr class="border-b border-slate-200 ${i % 2 === 1 ? 'bg-slate-50/70' : ''}">
+          <td class="px-2.5 py-2.5 text-center text-slate-500 font-mono">${i + 1}</td>
+          <td class="px-2.5 py-2.5 font-semibold text-slate-900">${escapeHtml(it.name)}</td>
+          <td class="px-2.5 py-2.5 text-center tabular-nums">${fmtQty(it.qty)} <span class="text-[10px] text-slate-500">${escapeHtml(it.unit || '')}</span></td>
+          <td class="px-2.5 py-2.5 text-right tabular-nums">${fmt(it.pu)}</td>
+          <td class="px-2.5 py-2.5 text-right font-bold tabular-nums text-slate-900">${fmt(it.qty * it.pu)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="-m-5 sm:-m-7 overflow-hidden rounded-lg">
+          <div class="h-2 w-full" style="background:${accent}"></div>
+          <div class="p-6 sm:p-8 space-y-5">
+            <!-- Header -->
+            <div class="flex flex-wrap justify-between items-start gap-4 border-b-2 pb-4" style="border-color:${accent}">
+              <div class="flex items-start gap-3 min-w-0">
+                ${logoImg}
+                <div class="space-y-0.5">
+                  <div class="text-xl sm:text-2xl font-extrabold uppercase tracking-tight" style="color:${accent}">${escapeHtml(d.storeName)}</div>
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Matériel Sanitaire, Plomberie &amp; Robinetterie</div>
+                  <div class="text-[11px] text-slate-700 pt-0.5">${escapeHtml(d.storeCity)}${d.storePhone ? ' • Tél: ' + escapeHtml(d.storePhone) : ''}</div>
+                  ${d.storeIce ? `<div class="text-[11px] font-mono text-slate-700">ICE: <b>${escapeHtml(d.storeIce)}</b></div>` : ''}
+                </div>
+              </div>
+              <div class="text-right space-y-1 shrink-0">
+                <div class="inline-block px-4 py-1.5 rounded-md text-white font-extrabold text-xs tracking-wider uppercase" style="background:${accent}">${title}</div>
+                <div class="text-base font-extrabold text-slate-900 pt-1 tabular-nums">${escapeHtml(d.docNum)}</div>
+                <div class="text-[11px] text-slate-600">Date : <b class="text-slate-900">${escapeHtml(d.date)}</b></div>
+                <div class="text-[11px] text-slate-600">${isDevis ? "Valable jusqu'au" : 'Échéance'} : <b class="text-slate-900">${escapeHtml(d.echeance || d.date)}</b></div>
+              </div>
+            </div>
+
+            <!-- Client Card -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg p-3.5 text-[11px] border" style="background:${soft}; border-color:${bd}">
+              <div class="space-y-0.5">
+                <div class="text-slate-500 uppercase font-bold text-[10px] tracking-wider">${isDevis ? 'Devis établi pour' : 'Facturé à'}</div>
+                <div class="text-sm font-extrabold text-slate-900 uppercase">${escapeHtml(d.client)}</div>
+                ${d.clientIce ? `<div class="font-mono text-slate-700">ICE Client: ${escapeHtml(d.clientIce)}</div>` : ''}
+              </div>
+              <div class="sm:text-right space-y-0.5">
+                <div>Mode de règlement : <b class="text-slate-900">${escapeHtml(d.mode)}</b></div>
+                ${d.commercial ? `<div>Commercial : <b class="text-slate-900">${escapeHtml(d.commercial)}</b></div>` : ''}
+                ${d.ref ? `<div>Référence : <b class="font-mono text-slate-900">${escapeHtml(d.ref)}</b></div>` : ''}
+              </div>
+            </div>
+
+            <!-- Table -->
+            <table class="w-full border-collapse text-[11px] overflow-hidden rounded-md" style="border:1px solid ${bd}">
+              <thead>
+                <tr class="text-white" style="background:${accent}">
+                  <th class="p-2.5 text-center w-10">#</th>
+                  <th class="p-2.5 text-left">Désignation</th>
+                  <th class="p-2.5 text-center w-24">Qté</th>
+                  <th class="p-2.5 text-right w-24">P.U HT (DH)</th>
+                  <th class="p-2.5 text-right w-28">Total HT (DH)</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+
+            <!-- Totals -->
+            <div class="flex flex-wrap justify-between items-start gap-4">
+              <div class="flex-1 min-w-[220px] space-y-2.5 text-[11px]">
+                <div class="p-3 rounded-lg border" style="background:${soft}; border-color:${bd}">
+                  <div class="text-slate-600 font-semibold">${isDevis ? 'Arrêté le présent devis à la somme de :' : 'Arrêtée la présente facture à la somme de :'}</div>
+                  <div class="font-extrabold text-slate-900 mt-1">${numberToFrenchWords(d.total)}</div>
+                </div>
+                <div dir="rtl" class="text-slate-700 font-semibold text-xs">
+                  ${isDevis ? 'عرض الثمن صالح إلى غاية التاريخ الموضح أعلاه.' : escapeHtml(d.footer)}
+                </div>
+              </div>
+              <div class="w-full sm:w-64 rounded-lg overflow-hidden text-xs border" style="border-color:${bd}">
+                <div class="flex justify-between px-3 py-2 border-b border-slate-200"><span>Total HT</span><span class="font-bold tabular-nums">${fmt(d.subtotal)} DH</span></div>
+                ${d.discount > 0 ? `<div class="flex justify-between px-3 py-2 border-b border-slate-200 text-amber-700"><span>Remise</span><span class="font-bold tabular-nums">-${fmt(d.discount)} DH</span></div>` : ''}
+                ${d.tvaOn ? `<div class="flex justify-between px-3 py-2 border-b border-slate-200"><span>TVA (20%)</span><span class="font-bold tabular-nums">${fmt(d.tva)} DH</span></div>` : ''}
+                <div class="flex justify-between px-3.5 py-2.5 text-white font-extrabold text-sm" style="background:${accent}">
+                  <span>${d.tvaOn ? 'TOTAL TTC' : 'NET A PAYER'}</span>
+                  <span class="tabular-nums">${fmt(d.total)} DH</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Signatures -->
+            <div class="grid grid-cols-2 gap-6 pt-6 text-center text-[11px]">
+              <div class="border border-dashed border-slate-300 rounded-lg p-4 min-h-[74px] flex flex-col justify-between bg-slate-50/40">
+                <span class="font-semibold text-slate-700">${isDevis ? 'Bon pour accord (Signature Client)' : 'Accusé de réception Client'}</span>
+              </div>
+              <div class="border border-dashed border-slate-300 rounded-lg p-4 min-h-[74px] flex flex-col justify-between bg-slate-50/40">
+                <span class="font-semibold text-slate-700">Cachet &amp; Signature — ${escapeHtml(d.storeName)}</span>
+              </div>
+            </div>
+
+            <!-- Legal Footer -->
+            <div class="border-t border-slate-200 pt-2.5 text-center text-[10px] text-slate-500 font-medium">
+              ${escapeHtml(d.storeName)} • ${escapeHtml(d.storeCity)}${d.storeRc ? ' • ' + escapeHtml(d.storeRc) : ''}${d.storeIce ? ' • ICE: ' + escapeHtml(d.storeIce) : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTicket(d) {
+      const rows = items.map(it => `
+        <div class="border-b border-dotted border-slate-300 py-1">
+          <div class="font-semibold">${escapeHtml(it.name)}</div>
+          <div class="flex justify-between tabular-nums text-[10px] text-slate-700">
+            <span>${fmtQty(it.qty)} × ${fmt(it.pu)}</span>
+            <span class="font-bold text-slate-900">${fmt(it.qty * it.pu)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="font-mono text-[11px] space-y-2 text-slate-900">
+          <div class="text-center border-b border-dashed border-slate-400 pb-2 space-y-0.5">
+            ${storeLogoDataUrl ? `<img src="${storeLogoDataUrl}" alt="Logo" class="w-12 h-12 object-contain mx-auto mb-1" />` : ''}
+            <div class="font-bold text-sm uppercase">${escapeHtml(d.storeName)}</div>
+            <div class="text-[10px]">${escapeHtml(d.storeCity)}</div>
+            ${d.storePhone ? `<div class="text-[10px]">Tél: ${escapeHtml(d.storePhone)}</div>` : ''}
+          </div>
+          <div class="text-[10px] space-y-0.5 border-b border-dashed border-slate-400 pb-1.5">
+            <div class="flex justify-between"><span>N°:</span><b>${escapeHtml(d.docNum)}</b></div>
+            <div class="flex justify-between"><span>Date:</span><span>${escapeHtml(d.date)}</span></div>
+            <div class="flex justify-between"><span>Client:</span><span>${escapeHtml(d.client)}</span></div>
+            <div class="flex justify-between"><span>Paiement:</span><span>${escapeHtml(d.mode)}</span></div>
+          </div>
+          <div>${rows}</div>
+          <div class="border-t border-dashed border-slate-400 pt-1.5 space-y-0.5 tabular-nums">
+            ${d.discount > 0 ? `<div class="flex justify-between text-[10px]"><span>Remise:</span><span>-${fmt(d.discount)}</span></div>` : ''}
+            ${d.tvaOn ? `<div class="flex justify-between text-[10px]"><span>TVA 20%:</span><span>+${fmt(d.tva)}</span></div>` : ''}
+            <div class="flex justify-between font-bold text-sm pt-0.5"><span>TOTAL</span><span>${fmt(d.total)} DH</span></div>
+          </div>
+          <div dir="rtl" class="text-center text-[10px] border-t border-dashed border-slate-400 pt-2">
+            ${escapeHtml(d.footer)}<br/>شكراً على زيارتكم!
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPreview() {
+      const d = getForm();
+      const paper = document.getElementById('invoice-paper');
+      paper.classList.remove('paper-yellow', 'paper-white', 'paper-ticket', 'shadow-soft');
+      paper.classList.add('shadow-soft');
+      if (currentTpl === 'bon') {
+        paper.classList.add('paper-yellow');
+        paper.innerHTML = renderBon(d);
+      } else if (currentTpl === 'facture') {
+        paper.classList.add('paper-white');
+        paper.innerHTML = renderFactureOrDevis(d, false);
+      } else if (currentTpl === 'devis') {
+        paper.classList.add('paper-white');
+        paper.innerHTML = renderFactureOrDevis(d, true);
+      } else {
+        paper.classList.add('paper-ticket');
+        paper.innerHTML = renderTicket(d);
+      }
+    }
+
+    // Sync store info & logo automatically from main SaniStock app settings if saved locally
+    let storeLogoDataUrl = '';
+    try {
+      const raw = localStorage.getItem('sanistock_data_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const s = parsed && parsed.settings;
+        if (s) {
+          if (s.name) document.getElementById('f-store-name').value = s.name;
+          if (s.city || s.address) document.getElementById('f-store-city').value = [s.address, s.city].filter(Boolean).join(' — ');
+          if (s.phone) document.getElementById('f-store-phone').value = s.phone;
+          if (s.ice) document.getElementById('f-store-ice').value = s.ice;
+          if (s.commercial) document.getElementById('f-commercial').value = s.commercial;
+          if (s.footerNote) document.getElementById('f-footer').value = s.footerNote;
+          if (s.logo) storeLogoDataUrl = s.logo;
+        }
+      }
+    } catch (e) {}
+
+    // Init
+    items = getDefaultItems();
+    renderItemsEditor();
+    selectTemplate('facture');
+  </script>
+</body>
+</html>
