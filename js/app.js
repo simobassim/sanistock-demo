@@ -68,7 +68,7 @@ function applyTheme(mode) {
   else document.documentElement.removeAttribute('data-theme');
   const btn = document.getElementById('theme-toggle-btn');
   if (btn) {
-    btn.textContent = clean === 'dark' ? '☀ العادي' : '🌙 الليلي';
+    btn.innerHTML = clean === 'dark' ? '☀<span class="hidden sm:inline"> العادي</span>' : '🌙<span class="hidden sm:inline"> الليلي</span>';
     btn.title = clean === 'dark' ? 'الرجوع للوضع العادي (Light Mode)' : 'تفعيل الوضع الليلي (Dark Mode)';
   }
   StorageService.setSavedTheme(clean);
@@ -250,6 +250,7 @@ function applyLang() {
   const titleEl = document.getElementById('page-title');
   if (titleEl && dict.tabs[activeTab]) titleEl.textContent = dict.tabs[activeTab];
   updateBottomNav();
+  if (typeof updateMobileCartBar === 'function') updateMobileCartBar();
 }
 function switchTab(tab) {
   if (!isAdmin() && ADMIN_ONLY_TABS.includes(tab)) { showToast('هاد الصفحة خاصة بالأدمين فقط'); return; }
@@ -425,7 +426,7 @@ function renderDashboard() {
   const alerts = getSmartAlerts();
 
   const alertBtn = document.getElementById('smart-alert-btn');
-  if (alerts.length > 0) { alertBtn.textContent = `⚠ ${alerts.length} تنبيه`; alertBtn.classList.remove('hidden'); }
+  if (alerts.length > 0) { alertBtn.innerHTML = `⚠ ${alerts.length}<span class="hidden sm:inline"> تنبيه</span>`; alertBtn.classList.remove('hidden'); }
   else alertBtn.classList.add('hidden');
 
   const kpis = isAdmin() ? [
@@ -568,21 +569,27 @@ function renderPosProducts() {
     const thumbHtml = p.image
       ? `<img src="${escapeHtml(p.image)}" alt="" class="w-10 h-10 rounded-lg object-cover border border-[var(--border)] bg-white shrink-0" />`
       : `<div class="w-10 h-10 rounded-lg border border-[var(--border)] bg-[var(--card)] flex items-center justify-center text-sm text-[var(--muted-foreground)] shrink-0">📦</div>`;
-    return `<div class="flex items-center justify-between gap-2 p-2 rounded-lg border ${qtyIn>0?'border-[var(--primary)] bg-[var(--sidebar)]':'border-[var(--border)] bg-[var(--background)]'} hover:border-[var(--primary)] transition">
-      <button type="button" onclick="addToCart('${escapeHtml(p.id)}')" class="flex items-center gap-2.5 flex-1 min-w-0 text-start cursor-pointer">
-        ${thumbHtml}
-        <div class="min-w-0 flex-1">
-          <div class="text-xs font-semibold truncate">${isMeasureUnit(unit)?'<span class="text-[10px] me-1" title="عبار / وزن سريع">⚖</span>':''}${escapeHtml(p.name)}</div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate"><span dir="ltr">${escapeHtml(p.ref||'')}</span>${p.location?` • 📍${escapeHtml(p.location)}`:''}${packInfo} • Stock: ${stockTxt}</div>
+    return `<div class="rounded-xl border p-2.5 ${qtyIn>0?'border-[var(--primary)] bg-[var(--sidebar)]':'border-[var(--border)] bg-[var(--background)]'} hover:border-[var(--primary)] transition space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="addToCart('${escapeHtml(p.id)}')" class="flex items-center gap-2.5 flex-1 min-w-0 text-start cursor-pointer">
+          ${thumbHtml}
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold truncate">${isMeasureUnit(unit)?'<span class="text-[10px] me-1" title="عبار / وزن سريع">⚖</span>':''}${escapeHtml(p.name)}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] truncate"><span dir="ltr">${escapeHtml(p.ref||'')}</span>${packInfo}</div>
+          </div>
+        </button>
+        <div class="text-end shrink-0">
+          <div class="text-sm font-extrabold tabular-nums text-[var(--primary)] whitespace-nowrap" dir="ltr">${fmt((priceTier==='gros'&&Number(p.wholesalePrice)>0)?p.wholesalePrice:p.pu)} <span class="text-[10px] font-semibold">DH</span></div>
+          ${Number(p.wholesalePrice)>0?`<div class="text-[9px] text-[var(--muted-foreground)]" dir="ltr">${priceTier==='gros'?'GROS':'G:'+fmt(p.wholesalePrice)}</div>`:''}
         </div>
-      </button>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <div class="text-end"><div class="text-xs font-bold tabular-nums text-[var(--primary)]" dir="ltr">${fmt((priceTier==='gros'&&Number(p.wholesalePrice)>0)?p.wholesalePrice:p.pu)}</div>${Number(p.wholesalePrice)>0?`<div class="text-[9px] text-[var(--muted-foreground)]">${priceTier==='gros'?'جملة':'ج:'+fmt(p.wholesalePrice)}</div>`:''}</div>
-        ${qtyIn>0 ? `<div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded px-1 py-0.5 text-xs">
-          <button type="button" onclick="decrementCartByProduct('${escapeHtml(p.id)}')" class="w-5 h-5 font-bold cursor-pointer">−</button>
-          <span class="min-w-[18px] text-center font-bold tabular-nums">${fmtQty(qtyIn)}</span>
-          <button type="button" onclick="addToCart('${escapeHtml(p.id)}')" class="w-5 h-5 font-bold cursor-pointer">+</button>
-        </div>` : `<button type="button" onclick="addToCart('${escapeHtml(p.id)}')" class="w-6 h-6 rounded border border-[var(--border)] bg-[var(--card)] font-bold text-xs cursor-pointer">+</button>`}
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/60">
+        <div class="text-[11px] text-[var(--muted-foreground)] truncate">المتوفر: <b class="text-[var(--foreground)]">${stockTxt}</b>${p.location?` • 📍${escapeHtml(p.location)}`:''}</div>
+        ${qtyIn>0 ? `<div class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--primary)]/40 rounded-lg px-1.5 py-0.5 text-xs shrink-0">
+          <button type="button" onclick="decrementCartByProduct('${escapeHtml(p.id)}')" class="w-7 h-7 rounded-md font-extrabold text-base leading-none cursor-pointer">−</button>
+          <span class="min-w-[22px] text-center font-extrabold tabular-nums">${fmtQty(qtyIn)}</span>
+          <button type="button" onclick="addToCart('${escapeHtml(p.id)}')" class="w-7 h-7 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold text-base leading-none cursor-pointer">+</button>
+        </div>` : `<button type="button" onclick="addToCart('${escapeHtml(p.id)}')" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-xs whitespace-nowrap cursor-pointer shrink-0">+ أضف</button>`}
       </div>
     </div>`;
   }).join('');
@@ -807,6 +814,7 @@ function renderCart() {
   document.getElementById('cart-tva-line').classList.toggle('hidden', tva <= 0);
   document.getElementById('cart-tva-val').textContent = `+${fmt(tva)} DH`;
   document.getElementById('cart-total').textContent = `${fmt(total)} DH`;
+  if (typeof updateMobileCartBar === 'function') updateMobileCartBar();
 }
 
 function getClientCurrentDebt(name) {
@@ -1693,7 +1701,7 @@ function renderExpenses() {
   const total = state.expenses.reduce((s, e) => s + e.amount, 0);
   document.getElementById('expenses-summary').textContent = `مجموع المصاريف: ${fmt(total)} DH`;
   document.getElementById('expenses-tbody').innerHTML = state.expenses.length === 0 ? `<tr><td colspan="5" class="p-4 text-center text-[var(--muted-foreground)]">لا توجد مصاريف</td></tr>` :
-    state.expenses.map(e => `<tr><td class="p-2">${fmtDate(e.date)}</td><td class="p-2 font-semibold">${escapeHtml(e.category)}</td><td class="p-2">${escapeHtml(e.note||'—')}</td><td class="p-2 text-end font-bold tabular-nums text-[var(--error)]">${fmt(e.amount)} DH</td><td class="p-2 text-end"><button type="button" onclick="askDeleteExpense('${escapeHtml(e.id)}')" class="text-[var(--error)] cursor-pointer">حذف</button></td></tr>`).join('');
+    state.expenses.map(e => `<tr><td class="p-2 whitespace-nowrap" dir="ltr">${fmtDate(e.date)}</td><td class="p-2 font-semibold whitespace-nowrap">${escapeHtml(e.category)}</td><td class="p-2">${escapeHtml(e.note||'—')}</td><td class="p-2 text-end font-bold tabular-nums text-[var(--error)] whitespace-nowrap"><span dir="ltr">${fmt(e.amount)} DH</span></td><td class="p-2 text-end whitespace-nowrap"><button type="button" onclick="askDeleteExpense('${escapeHtml(e.id)}')" class="text-[var(--error)] font-semibold cursor-pointer">حذف</button></td></tr>`).join('');
 }
 
 // --- CLIENTS & SUPPLIERS (with Partial Payments & Statement) ---
@@ -1941,7 +1949,7 @@ function renderReports() {
     { l: 'صافي المبيعات (TTC)', v: `${fmt(totalSales)} DH` },
     { l: 'المشتريات + المصاريف + التالف', v: `${fmt(totalPur + totalExp + totalLoss)} DH` },
     { l: 'الربح الصافي الحقيقي (HT)', v: `${fmt(netProfit)} DH` }
-  ].map(x => `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-xs text-[var(--muted-foreground)]">${x.l}</div><div class="text-xl font-bold tabular-nums mt-1">${x.v}</div></div>`).join('');
+  ].map(x => `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-xs text-[var(--muted-foreground)]">${x.l}</div><div class="text-xl font-bold tabular-nums mt-1"><span dir="ltr" class="inline-block">${x.v}</span></div></div>`).join('');
   const top = Object.entries(prodSales).sort((a, b) => b[1].rev - a[1].rev).slice(0, 6), maxR = Math.max(1, ...top.map(t => t[1].rev));
   document.getElementById('top-products-list').innerHTML = top.map(([n, inf]) => `<div class="space-y-1"><div class="flex justify-between"><span class="truncate">${escapeHtml(n)} (${fmtQty(inf.qty)})</span><span class="font-bold tabular-nums">${fmt(inf.rev)} DH</span></div><div class="h-1.5 bg-[var(--background)] rounded overflow-hidden"><div class="h-full bg-[var(--primary)]" style="width:${(inf.rev/maxR*100).toFixed(1)}%"></div></div></div>`).join('');
   const catMap = {}; state.products.forEach(p => { catMap[p.category] = (catMap[p.category]||0) + Math.max(0,p.stock)*p.pa; });
@@ -3957,4 +3965,22 @@ function openTransfersHistoryModal() {
         }).join('');
   }
   document.getElementById('transfers-history-modal').classList.remove('hidden');
+}
+
+// --- MOBILE FLOATING CART BAR (Android UX Polish) ---
+function updateMobileCartBar() {
+  const bar = document.getElementById('mobile-cart-bar');
+  const sum = document.getElementById('mcb-summary');
+  if (!bar || !sum) return;
+  const show = activeTab === 'sales' && cart.length > 0;
+  bar.classList.toggle('hidden', !show);
+  if (show) {
+    const totals = calcCartTotals();
+    const count = cart.reduce((s, c) => s + Number(c.qty || 0), 0);
+    sum.textContent = `${fmtQty(count)} سلع • ${fmt(totals.total)} DH`;
+  }
+}
+function scrollToMobileCart() {
+  const el = document.getElementById('cart-tbody');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }

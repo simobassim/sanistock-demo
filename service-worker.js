@@ -3,7 +3,7 @@
  *  - Static app shell (HTML, CSS, JS, Tailwind, icons, manifest): Cache-first with background refresh
  *  - Local API (/api/*) & external cloud calls (Supabase): Network-first (never serve stale mutations)
  */
-const CACHE_VERSION = 'sanistock-demo-android-v1';
+const CACHE_VERSION = 'sanistock-demo-android-v2';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

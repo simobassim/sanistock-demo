@@ -64,7 +64,7 @@
       netPill.className = online
         ? 'px-2 py-0.5 rounded-md bg-emerald-500/12 text-[var(--success)] font-semibold'
         : 'px-2 py-0.5 rounded-md bg-amber-500/15 text-[var(--warning)] font-bold';
-      netPill.textContent = online ? '● متصل' : '○ أوفلاين';
+      netPill.innerHTML = online ? '●<span class="hidden sm:inline"> متصل</span>' : '○ أوفلاين';
     }
   }
 
